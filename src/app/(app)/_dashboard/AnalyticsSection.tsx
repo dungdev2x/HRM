@@ -24,8 +24,8 @@ export async function AnalyticsSection({ r, month }: { r: HrReport; month: numbe
     <DashboardSection
       title={t('dash.analytics')}
       description={t('dash.analytics_desc')}
-      actions={
-        <div className="flex flex-wrap items-end gap-3">
+      toolbar={
+        <>
           <FilterBar
             bare
             basePath="/"
@@ -36,7 +36,7 @@ export async function AnalyticsSection({ r, month }: { r: HrReport; month: numbe
             ]}
           />
           <ExportButtons endpoint="/api/exports/hr_analytics" params={{ year: String(r.year), month: String(month) }} />
-        </div>
+        </>
       }
     >
       <KpiGrid cols={5}>

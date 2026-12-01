@@ -1,8 +1,6 @@
-import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { requirePageAccess } from '@/lib/auth';
-import { formatDate, formatDateTime, todayString } from '@/lib/format';
+import { todayString } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
 import { can } from '@/lib/permissions';
 import { getAdminStats, getFinanceStats, getHrStats, getManagerStats, getPersonalStats } from '@/services/dashboard.service';
@@ -12,10 +10,10 @@ import { getCultureSummary } from '@/services/social.service';
 import { CultureSection } from './_dashboard/CultureSection';
 import { getT } from '@/i18n/server';
 import { AdminSection, AnalyticsSection } from './_dashboard/AnalyticsSection';
-import { PersonalKpis, PersonalSide } from './_dashboard/PersonalSection';
+import { DashboardHero } from './_dashboard/Hero';
+import { AnnouncementsCard, GrowthCard, HolidaysCard, LeaveBalanceCard, PersonalKpis, QuickActions } from './_dashboard/PersonalSection';
 import { FinanceSection, HrSection, ManagerSection } from './_dashboard/RoleSections';
 import { DashboardSection } from './_dashboard/ui';
-import { TodayAttendancePanel } from './TodayAttendancePanel';
 
 export const metadata = { title: 'Bảng điều khiển' };
 
@@ -60,59 +58,34 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pa
 
   return (
     <>
-      <PageHeader
-        title={t('dash.hello', { name: user.full_name })}
-        description={t('dash.today', { role: user.role_name, date: formatDate(today) })}
-      />
       <div className="space-y-10">
-        {/* Cham cong + cua toi */}
+        {/* Banner: loi chao + tom tat + cham cong */}
+        <DashboardHero fullName={user.full_name} roleName={user.role_name} employeeId={user.employee_id} personal={personal} />
+
         <div className="grid gap-6 xl:grid-cols-3">
           <div className="space-y-6 xl:col-span-2">
-            {user.employee_id ? (
-              <div data-tour="dashboard-checkin">
-                <TodayAttendancePanel employeeId={user.employee_id} />
-              </div>
+            {personal ? (
+              <>
+                <div data-tour="dashboard-my-kpis">
+                  <DashboardSection title={t('dash.mine')}>
+                    <PersonalKpis s={personal} />
+                  </DashboardSection>
+                </div>
+                <div className="grid gap-6 md:grid-cols-2">
+                  <LeaveBalanceCard s={personal} />
+                  <GrowthCard s={personal} />
+                </div>
+              </>
             ) : (
               <Card>
-                <p className="text-sm text-slate-500">
-                  {t('dash.no_employee')}
-                </p>
+                <p className="text-sm text-slate-500">{t('dash.no_employee')}</p>
               </Card>
-            )}
-            {personal && (
-              <div data-tour="dashboard-my-kpis">
-                <DashboardSection title={t('dash.mine')}>
-                  <PersonalKpis s={personal} />
-                </DashboardSection>
-              </div>
             )}
           </div>
           <div className="space-y-6">
-            <Card
-              title={t('dash.news')}
-              actions={
-                <Link href="/announcements" className="text-xs text-brand-700 hover:underline">
-                  {t('dash.see_all')}
-                </Link>
-              }
-            >
-              {(personal?.announcements ?? []).length === 0 ? (
-                <p className="text-sm text-slate-400">{t('dash.no_news')}</p>
-              ) : (
-                <ul className="space-y-2">
-                  {personal?.announcements.map((a) => (
-                    <li key={a.id} className="flex items-start justify-between gap-2">
-                      <Link href={`/announcements/${a.id}`} className="text-sm text-slate-700 hover:text-brand-700">
-                        {(a.priority === 'urgent' || a.priority === 'high') && <span className="mr-1 text-red-600">●</span>}
-                        {a.title}
-                      </Link>
-                      <span className="shrink-0 text-xs text-slate-400">{formatDateTime(a.published_at).slice(0, 10)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-            {personal && <PersonalSide s={personal} />}
+            <AnnouncementsCard items={personal?.announcements ?? []} title={t('dash.news')} seeAll={t('dash.see_all')} empty={t('dash.no_news')} />
+            {personal && <QuickActions />}
+            {personal && <HolidaysCard s={personal} />}
           </div>
         </div>
 

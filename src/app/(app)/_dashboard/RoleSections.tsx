@@ -155,10 +155,12 @@ export async function FinanceSection({ s, year }: { s: FinanceStats; year: numbe
             valueFormat="currency"
           />
         </Card>
-        <div className="space-y-4">
-          <Kpi label="Thu tháng này" value={formatCurrency(s.income_month)} href="/finance/transactions" />
-          <Kpi label="Chi tháng này" value={formatCurrency(s.expense_month)} href="/finance/transactions" />
+        {/* Luoi 3 hang bang nhau: moi the cao dung 1/3 cot (h-full tinh theo o luoi, khong tran) */}
+        <div className="grid grid-rows-3 gap-4">
+          <Kpi icon="banknotes" tone="good" label="Thu tháng này" value={formatCurrency(s.income_month)} href="/finance/transactions" />
+          <Kpi icon="banknotes" label="Chi tháng này" value={formatCurrency(s.expense_month)} href="/finance/transactions" />
           <Kpi
+            icon="chartPie"
             label="Ngân sách dùng trên 80%"
             value={s.budgets_over_80}
             tone={s.budgets_over_80 ? 'danger' : 'good'}

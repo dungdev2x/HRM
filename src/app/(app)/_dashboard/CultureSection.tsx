@@ -17,16 +17,18 @@ export function CultureSection({ culture, engagement, isHr }: { culture: Culture
       }
     >
       <KpiGrid cols={4}>
-        <Kpi label="Bài viết tuần này" value={culture.posts_this_week} href="/social" />
+        <Kpi icon="megaphone" label="Bài viết tuần này" value={culture.posts_this_week} href="/social" />
         <Kpi
+          icon="userCircle"
           label={eom?.status === 'closed' ? `Nhân viên của tháng ${eom.month}/${eom.year}` : 'Bình chọn nhân viên của tháng'}
           value={eom?.leader_or_winner ?? '—'}
           hint={eom ? (eom.status === 'closed' ? 'Đã công bố' : `${eom.vote_count} phiếu · đang bình chọn`) : 'Chưa mở bình chọn'}
           href="/social/employee-of-month"
         />
-        <Kpi label="Lời ghi nhận tháng này" value={engagement.kudos_this_month} href="/engagement" />
+        <Kpi icon="heart" label="Lời ghi nhận tháng này" value={engagement.kudos_this_month} href="/engagement" />
         {isHr ? (
           <Kpi
+            icon="chartPie"
             label="eNPS gần nhất"
             value={engagement.latest_enps ? formatNumber(engagement.latest_enps.score) : '—'}
             hint={
@@ -38,7 +40,7 @@ export function CultureSection({ culture, engagement, isHr }: { culture: Culture
             href="/engagement/surveys"
           />
         ) : (
-          <Kpi label="Khảo sát đang mở" value={engagement.open_surveys} hint="Ý kiến của bạn giúp công ty tốt hơn" href="/engagement/surveys" />
+          <Kpi icon="chartPie" label="Khảo sát đang mở" value={engagement.open_surveys} hint="Ý kiến của bạn giúp công ty tốt hơn" href="/engagement/surveys" />
         )}
       </KpiGrid>
       {culture.top_points_this_month.length > 0 && (
