@@ -21,6 +21,10 @@ export const scheduleActionSchema = z.discriminatedUnion('action', [
     shift_id: z.coerce.number().int().positive().nullable(),
   }),
   z.object({
+    action: z.literal('off'),
+    cells: z.array(scheduleCellRefSchema).min(1, 'Chưa chọn ô lịch nào').max(500),
+  }),
+  z.object({
     action: z.literal('move'),
     from: scheduleCellRefSchema,
     to: scheduleCellRefSchema,

@@ -12,7 +12,8 @@ export interface ScheduleShift {
 }
 
 /** Nguon cua ca trong 1 o lich */
-export type ScheduleCellSource = 'override' | 'recurring' | 'default' | 'none';
+/** 'off' = ca dieu chinh 'nghi ngay nay' (xoa ca cua ngay, ke ca khi co phan ca co dinh) */
+export type ScheduleCellSource = 'override' | 'off' | 'recurring' | 'default' | 'none';
 
 export interface ScheduleCell {
   shift_id: number | null;

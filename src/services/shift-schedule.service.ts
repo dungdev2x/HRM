@@ -106,7 +106,7 @@ export interface WeekScheduleFilter {
 
 interface AssignmentRow {
   employee_id: number;
-  shift_id: number;
+  shift_id: number | null;
   effective_from: string;
   effective_to: string | null;
   weekdays: string;
@@ -190,12 +190,14 @@ export async function getWeekSchedule(user: SessionUser, filter: WeekScheduleFil
         const wd = isoWeekday(parseDate(date));
         const match = list.find(
           (a) =>
-            activeShiftIds.has(a.shift_id) &&
+            (a.shift_id === null ? Boolean(a.is_override) : activeShiftIds.has(a.shift_id)) &&
             a.effective_from <= date &&
             (!a.effective_to || a.effective_to >= date) &&
             a.weekdays.split(',').map(Number).includes(wd),
         );
-        if (match) {
+        if (match && match.shift_id === null) {
+          cells[cellKey(e.id, date)] = { shift_id: null, source: 'off' };
+        } else if (match) {
           cells[cellKey(e.id, date)] = { shift_id: match.shift_id, source: match.is_override ? 'override' : 'recurring' };
         } else if (!hasRecurring && defaultShift && DEFAULT_WORK_WEEKDAYS.includes(wd)) {
           // Chua duoc phan ca: ngay lam viec theo ca mac dinh
@@ -258,8 +260,11 @@ async function assertShiftActive(shiftId: number, conn: Queryable): Promise<void
   if (!Number(n)) throw new AppError('Ca làm việc không tồn tại hoặc đã ngừng sử dụng', 422);
 }
 
-/** Dat (shiftId) hoac xoa (null) ca dieu chinh 1 ngay cho nhieu o; chay trong transaction */
-async function writeOverrides(cellsToSet: ScheduleCellRef[], shiftId: number | null, conn: Queryable): Promise<number> {
+/** Gia tri ghi vao o lich: id ca, 'off' (nghi ngay nay) hoac null (xoa dieu chinh, tro ve phan ca co dinh) */
+export type ScheduleCellValue = number | 'off' | null;
+
+/** Dat ca / dat nghi / xoa ca dieu chinh 1 ngay cho nhieu o; chay trong transaction */
+async function writeOverrides(cellsToSet: ScheduleCellRef[], shiftId: ScheduleCellValue, conn: Queryable): Promise<number> {
   let changed = 0;
   for (const c of cellsToSet) {
     const res = await execute(
@@ -273,12 +278,12 @@ async function writeOverrides(cellsToSet: ScheduleCellRef[], shiftId: number | n
         'shift_assignments',
         {
           employee_id: c.employee_id,
-          shift_id: shiftId,
+          shift_id: shiftId === 'off' ? null : shiftId,
           effective_from: c.date,
           effective_to: c.date,
           weekdays: String(isoWeekday(parseDate(c.date))),
           is_override: true,
-          note: 'Điều chỉnh từ lịch ca',
+          note: shiftId === 'off' ? 'Nghỉ (điều chỉnh từ lịch ca)' : 'Điều chỉnh từ lịch ca',
         },
         conn,
       );
@@ -294,13 +299,13 @@ function validateCells(cellsToSet: ScheduleCellRef[]): void {
   for (const c of cellsToSet) if (!isValidDate(c.date)) throw new AppError(`Ngày không hợp lệ: ${c.date}`, 422);
 }
 
-/** Gan / bo ca cho 1 hoac nhieu o (shiftId null = xoa ca dieu chinh, tro ve phan ca co dinh) */
-export async function setScheduleCells(user: SessionUser, cellsToSet: ScheduleCellRef[], shiftId: number | null): Promise<number> {
+/** Gan ca / cho nghi ('off') / bo ca dieu chinh (null, tro ve phan ca co dinh) cho 1 hoac nhieu o */
+export async function setScheduleCells(user: SessionUser, cellsToSet: ScheduleCellRef[], shiftId: ScheduleCellValue): Promise<number> {
   validateCells(cellsToSet);
   await assertCanEditEmployees(user, Array.from(new Set(cellsToSet.map((c) => c.employee_id))));
   await assertUnlocked(cellsToSet.map((c) => c.date));
   return transaction(async (conn) => {
-    if (shiftId !== null) await assertShiftActive(shiftId, conn);
+    if (typeof shiftId === 'number') await assertShiftActive(shiftId, conn);
     return writeOverrides(cellsToSet, shiftId, conn);
   });
 }
@@ -331,7 +336,7 @@ export async function copyPreviousWeek(user: SessionUser, week: string, employee
   await assertUnlocked(targetDays);
   const inList = employeeIds.map(() => '?').join(',');
   return transaction(async (conn) => {
-    const rows = await query<{ employee_id: number; shift_id: number; effective_from: string }>(
+    const rows = await query<{ employee_id: number; shift_id: number | null; effective_from: string }>(
       `SELECT employee_id, shift_id, effective_from FROM shift_assignments
        WHERE is_override = 1 AND employee_id IN (${inList}) AND effective_from BETWEEN ? AND ?`,
       [...employeeIds, source, addDaysISO(source, 6)],
@@ -344,7 +349,7 @@ export async function copyPreviousWeek(user: SessionUser, week: string, employee
     );
     for (const r of rows) {
       const date = addDaysISO(r.effective_from.slice(0, 10), 7);
-      await writeOverrides([{ employee_id: r.employee_id, date }], r.shift_id, conn);
+      await writeOverrides([{ employee_id: r.employee_id, date }], r.shift_id ?? 'off', conn);
     }
     return rows.length;
   });

@@ -1,7 +1,9 @@
 'use client';
 
+import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useTouchDrag } from '@/components/dnd/useTouchDrag';
 import { apiRequest } from '@/lib/client-api';
 import type { ScheduleCell, ScheduleShift, WeekSchedule } from '@/types/schedule';
@@ -51,6 +53,10 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastSeq = useRef(0);
   const cellRefs = useRef(new Map<string, HTMLDivElement>());
+  /** Menu chuot phai: vi tri + cac o ap dung */
+  const [menu, setMenu] = useState<{ x: number; y: number; keys: string[] } | null>(null);
+  /** Hop thoai "Sua ca" cho cac o */
+  const [editKeys, setEditKeys] = useState<string[] | null>(null);
 
   useEffect(() => {
     setCells(schedule.cells);
@@ -104,14 +110,33 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
   }
 
   function removeOverrides(keys: string[]): void {
-    const targets = keys.filter((k) => editable(k) && cells[k]?.source === 'override');
+    const targets = keys.filter((k) => editable(k) && (cells[k]?.source === 'override' || cells[k]?.source === 'off'));
     if (targets.length === 0) {
-      toast('info', 'Chỉ xóa được ca điều chỉnh theo ngày. Ca cố định chỉnh ở trang "Phân ca".');
+      toast('info', 'Các ô đã chọn đang theo phân ca cố định, không có điều chỉnh nào để khôi phục.');
       return;
     }
     // Ca thuc te sau khi xoa phu thuoc phan ca co dinh -> tai lai tu server
     const optimistic = Object.fromEntries(targets.map((k) => [k, { shift_id: null, source: 'none' as const }]));
-    void run(optimistic, () => apiRequest('/api/shift-schedule', 'POST', { action: 'bulk', cells: targets.map(parseKey), shift_id: null }), `Đã xóa ${targets.length} ca điều chỉnh`);
+    void run(optimistic, () => apiRequest('/api/shift-schedule', 'POST', { action: 'bulk', cells: targets.map(parseKey), shift_id: null }), `Đã khôi phục ${targets.length} ô theo phân ca cố định`);
+  }
+
+  /** Xoa ca cua ngay (ke ca ca co dinh / mac dinh): tao ca dieu chinh "nghi ngay nay" */
+  function removeShift(keys: string[]): void {
+    const targets = keys.filter((k) => editable(k) && cells[k]?.shift_id);
+    if (targets.length === 0) {
+      toast('info', canEdit ? 'Ô đã chọn không có ca để xóa (hoặc thuộc tháng đã khóa công)' : 'Bạn chỉ có quyền xem lịch ca');
+      return;
+    }
+    const optimistic = Object.fromEntries(targets.map((k) => [k, { shift_id: null, source: 'off' as const }]));
+    void run(optimistic, () => apiRequest('/api/shift-schedule', 'POST', { action: 'off', cells: targets.map(parseKey) }), `Đã xóa ca ở ${targets.length} ô`);
+  }
+
+  /** Mo menu chuot phai tai (x, y) cho o `key` (hoac ca nhom dang chon neu o nam trong nhom) */
+  function openMenu(x: number, y: number, key: string): void {
+    const keys = selected.size > 1 && selected.has(key) ? [...selected] : [key];
+    if (keys.length === 1) setSelected(new Set([key]));
+    setFocusKey(key);
+    setMenu({ x, y, keys });
   }
 
   function dropOn(targetKey: string, payload: DragPayload): void {
@@ -137,7 +162,7 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
   }
 
   function dropOnTrash(payload: DragPayload): void {
-    if (payload.kind === 'cell') removeOverrides([payload.key]);
+    if (payload.kind === 'cell') removeShift([payload.key]);
   }
 
   function handleDrop(dropId: string, payload: DragPayload): void {
@@ -210,7 +235,11 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
         else next.add(focusKey);
         return next;
       });
-    } else if (e.key === 'Delete' || e.key === 'Backspace') removeOverrides(targets);
+    } else if (e.key === 'Delete' || e.key === 'Backspace') removeShift(targets);
+    else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+      const r = cellRefs.current.get(focusKey)?.getBoundingClientRect();
+      if (r) openMenu(r.left + 8, r.bottom - 4, focusKey);
+    }
     else if (e.key === 'Escape') setSelected(new Set());
     else if (/^[1-9]$/.test(e.key)) {
       const shift = schedule.shifts[Number(e.key) - 1];
@@ -253,6 +282,14 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
       const sid = cells[keyOf(empId, d)]?.shift_id;
       return s + (sid ? (shiftById.get(sid)?.work_hours ?? 0) : 0);
     }, 0);
+
+  function menuTitle(keys: string[]): string {
+    if (keys.length > 1) return `${keys.length} ô đã chọn`;
+    const { employee_id, date } = parseKey(keys[0]);
+    const emp = employees.find((x) => x.id === employee_id);
+    const i = days.indexOf(date);
+    return `${emp?.full_name ?? ''} · ${WEEKDAY_LABELS[i] ?? ''} ${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  }
 
   function chipClick(shift: ScheduleShift): void {
     const targets = selected.size > 0 ? [...selected] : focusKey ? [focusKey] : [];
@@ -316,7 +353,7 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
       </div>
       <p className="mb-3 text-xs text-slate-500">
         {canEdit
-          ? 'Kéo ca vào ô để gán cho ngày đó (trên điện thoại: giữ rồi kéo). Kéo ca điều chỉnh sang ô khác để chuyển, thả vào thùng rác để xóa. Shift/Ctrl + bấm để chọn nhiều ô rồi bấm ca để gán hàng loạt. Bàn phím: mũi tên di chuyển, Space chọn, phím số 1–9 gán ca, Delete xóa.'
+          ? 'Kéo ca vào ô để gán cho ngày đó (trên điện thoại: giữ rồi kéo). Chuột phải vào ô để Sửa / Xóa ca. Kéo ca sang ô khác để chuyển, thả vào thùng rác để xóa. Shift/Ctrl + bấm để chọn nhiều ô rồi bấm ca để gán hàng loạt. Bàn phím: mũi tên di chuyển, Space chọn, phím số 1–9 gán ca, Delete xóa, phím Menu (Shift+F10) mở menu.'
           : 'Bạn đang xem lịch ca (chỉ đọc).'}{' '}
         Viền đậm = ca điều chỉnh theo ngày; nền nhạt = theo lịch cố định / ca mặc định.
       </p>
@@ -382,6 +419,10 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
                     tabIndex={focusKey === key || (!focusKey && emp === employees[0] && d === days[0]) ? 0 : -1}
                     data-drop-id={dropId}
                     onClick={(e) => clickCell(e, key)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      openMenu(e.clientX, e.clientY, key);
+                    }}
                     onFocus={() => setFocusKey(key)}
                     onDragOver={(e) => (isLocked ? undefined : dragOverZone(e, dropId))}
                     onDragLeave={() => setDragOver((x) => (x === dropId ? null : x))}
@@ -415,7 +456,15 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
                         </span>
                       </div>
                     )}
-                    {!shift && <span className="block pt-3 text-center text-xs text-slate-300">Nghỉ</span>}
+                    {!shift && cell?.source === 'off' && (
+                      <span
+                        className="block rounded border border-dashed border-slate-300 py-2 text-center text-xs text-slate-500"
+                        title="Đã xóa ca ngày này (nghỉ). Chuột phải → Khôi phục để trở về phân ca cố định."
+                      >
+                        Nghỉ (đã xóa ca)
+                      </span>
+                    )}
+                    {!shift && cell?.source !== 'off' && <span className="block pt-3 text-center text-xs text-slate-300">Nghỉ</span>}
                     {leave && <span className="mt-0.5 block truncate rounded bg-amber-50 px-1 text-[10px] text-amber-700">🌴 {leave}</span>}
                   </div>
                 );
@@ -453,6 +502,34 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
         </div>
       </div>
 
+      {menu && (
+        <CellMenu
+          x={menu.x}
+          y={menu.y}
+          title={menuTitle(menu.keys)}
+          canEdit={canEdit && menu.keys.some(editable)}
+          hasShift={menu.keys.some((k) => cells[k]?.shift_id)}
+          hasAdjustment={menu.keys.some((k) => cells[k]?.source === 'override' || cells[k]?.source === 'off')}
+          onClose={() => setMenu(null)}
+          onEdit={() => setEditKeys(menu.keys)}
+          onDelete={() => removeShift(menu.keys)}
+          onRestore={() => removeOverrides(menu.keys)}
+        />
+      )}
+      <EditShiftDialog
+        open={editKeys !== null}
+        title={editKeys ? menuTitle(editKeys) : ''}
+        shifts={schedule.shifts}
+        current={editKeys && editKeys.length === 1 ? (cells[editKeys[0]]?.shift_id ?? null) : null}
+        onClose={() => setEditKeys(null)}
+        onSave={(value) => {
+          const keys = editKeys ?? [];
+          setEditKeys(null);
+          if (value === 'off') removeShift(keys);
+          else assign(keys, value);
+        }}
+      />
+
       <div className="pointer-events-none fixed right-4 bottom-4 z-50 space-y-2" aria-live="polite">
         {toasts.map((t) => (
           <div
@@ -466,5 +543,200 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
         ))}
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Menu chuot phai cua o lich                                          */
+/* ------------------------------------------------------------------ */
+
+const MENU_W = 232;
+
+function CellMenu({
+  x,
+  y,
+  title,
+  canEdit,
+  hasShift,
+  hasAdjustment,
+  onClose,
+  onEdit,
+  onDelete,
+  onRestore,
+}: {
+  x: number;
+  y: number;
+  title: string;
+  canEdit: boolean;
+  hasShift: boolean;
+  hasAdjustment: boolean;
+  onClose: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onRestore: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  // Giu menu trong man hinh + dong khi bam ra ngoai / Esc / cuon / doi kich thuoc
+  useEffect(() => {
+    const el = ref.current;
+    if (el) {
+      const h = el.offsetHeight;
+      setPos({ left: Math.min(x, window.innerWidth - MENU_W - 8), top: y + h > window.innerHeight - 8 ? Math.max(8, y - h) : y });
+      el.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus();
+    }
+    const close = (e: Event): void => {
+      if (e.type === 'mousedown' && ref.current?.contains(e.target as Node)) return;
+      closeRef.current();
+    };
+    const onKey = (e: globalThis.KeyboardEvent): void => {
+      if (e.key === 'Escape') closeRef.current();
+    };
+    window.addEventListener('mousedown', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [x, y]);
+
+  function onMenuKey(e: KeyboardEvent<HTMLDivElement>): void {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = [...(ref.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [])];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+  }
+
+  const item = (label: string, onClick: () => void, opts: { disabled?: boolean; danger?: boolean; hint?: string; icon: string }) => (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={opts.disabled}
+      title={opts.hint}
+      onClick={() => {
+        onClose();
+        onClick();
+      }}
+      className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm outline-none disabled:cursor-not-allowed disabled:opacity-45 ${
+        opts.danger ? 'text-red-600 hover:bg-red-50 focus:bg-red-50' : 'text-slate-700 hover:bg-slate-100 focus:bg-slate-100'
+      }`}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0" aria-hidden="true">
+        <path d={opts.icon} />
+      </svg>
+      {label}
+    </button>
+  );
+
+  return createPortal(
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={`Thao tác ca: ${title}`}
+      onKeyDown={onMenuKey}
+      onContextMenu={(e) => e.preventDefault()}
+      className="fixed z-[60] rounded-lg border border-slate-200 bg-white p-1 shadow-xl"
+      style={{ left: pos.left, top: pos.top, width: MENU_W }}
+    >
+      <p className="truncate px-2.5 pt-1 pb-1.5 text-xs font-medium text-slate-500">{title}</p>
+      {item('Sửa ca…', onEdit, { disabled: !canEdit, icon: 'M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z M13.5 6.5l3 3', hint: canEdit ? undefined : 'Không có quyền hoặc tháng đã khóa công' })}
+      {item('Xóa ca', onDelete, {
+        disabled: !canEdit || !hasShift,
+        danger: true,
+        icon: 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12 M9 7V4h6v3',
+        hint: hasShift ? 'Xóa ca của ngày này (nghỉ)' : 'Ô không có ca',
+      })}
+      {hasAdjustment &&
+        item('Khôi phục theo phân ca cố định', onRestore, {
+          disabled: !canEdit,
+          icon: 'M3 12a9 9 0 1 0 3-6.7 M3 4v5h5',
+        })}
+    </div>,
+    document.body,
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Hop thoai "Sua ca"                                                  */
+/* ------------------------------------------------------------------ */
+
+function EditShiftDialog({
+  open,
+  title,
+  shifts,
+  current,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  title: string;
+  shifts: ScheduleShift[];
+  current: number | null;
+  onClose: () => void;
+  onSave: (value: number | 'off') => void;
+}) {
+  const [value, setValue] = useState<number | 'off' | null>(current);
+  useEffect(() => {
+    if (open) setValue(current);
+  }, [open, current]);
+
+  return (
+    <Dialog open={open} onClose={onClose} className="relative z-[70]">
+      <div className="fixed inset-0 bg-slate-900/40" aria-hidden="true" />
+      <div className="fixed inset-0 flex items-center justify-center p-4">
+        <DialogPanel className="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl">
+          <DialogTitle className="text-base font-semibold text-slate-900">Sửa ca</DialogTitle>
+          <p className="mt-0.5 text-sm text-slate-500">{title}</p>
+          <div className="mt-4 space-y-2" role="radiogroup" aria-label="Chọn ca">
+            {shifts.map((s) => (
+              <label
+                key={s.id}
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 ${
+                  value === s.id ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <input type="radio" name="edit-shift" className="sr-only" checked={value === s.id} onChange={() => setValue(s.id)} />
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: s.color }} />
+                <span className="flex-1 text-sm font-medium text-slate-800">{s.name}</span>
+                <span className="text-xs text-slate-500 tabular-nums">
+                  {hhmm(s.start_time)}–{hhmm(s.end_time)} · {s.work_hours}g
+                </span>
+              </label>
+            ))}
+            <label
+              className={`flex cursor-pointer items-center gap-3 rounded-lg border border-dashed px-3 py-2.5 ${
+                value === 'off' ? 'border-red-400 bg-red-50 ring-1 ring-red-400' : 'border-slate-300 hover:border-slate-400'
+              }`}
+            >
+              <input type="radio" name="edit-shift" className="sr-only" checked={value === 'off'} onChange={() => setValue('off')} />
+              <span className="h-3 w-3 shrink-0 rounded-full border border-slate-400" />
+              <span className="flex-1 text-sm font-medium text-slate-800">Nghỉ ngày này</span>
+              <span className="text-xs text-slate-500">Xóa ca</span>
+            </label>
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={value === null}
+              onClick={() => value !== null && onSave(value)}
+              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+            >
+              Lưu
+            </button>
+          </div>
+        </DialogPanel>
+      </div>
+    </Dialog>
   );
 }

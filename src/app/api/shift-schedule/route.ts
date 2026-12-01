@@ -38,6 +38,11 @@ export const POST = withAuth(
       await writeAudit({ user, action: 'schedule_bulk', entity: 'shift_schedule', changes: { cells: input.cells.length, shift_id: input.shift_id }, req });
       return ok({ changed: n }, input.shift_id ? `Đã gán ca cho ${input.cells.length} ô` : `Đã xóa ca điều chỉnh ở ${input.cells.length} ô`);
     }
+    if (input.action === 'off') {
+      const n = await setScheduleCells(user, input.cells, 'off');
+      await writeAudit({ user, action: 'schedule_off', entity: 'shift_schedule', changes: { cells: input.cells }, req });
+      return ok({ changed: n }, `Đã xóa ca ở ${input.cells.length} ô (nghỉ ngày đó)`);
+    }
     if (input.action === 'move') {
       await moveScheduleCell(user, input.from, input.to, input.shift_id);
       await writeAudit({ user, action: 'schedule_move', entity: 'shift_schedule', changes: input, req });

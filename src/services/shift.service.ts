@@ -78,7 +78,7 @@ export async function listShiftAssignments(filter: ShiftAssignmentFilter): Promi
   w.add('e.department_id = ?', filter.department_id ? Number(filter.department_id) : undefined);
   return paginate<ShiftAssignmentWithNames>(
     `${SELECT_ASSIGNMENT} ${w.sql()} ORDER BY sa.effective_from DESC, e.full_name`,
-    `SELECT COUNT(*) FROM shift_assignments sa JOIN employees e ON e.id = sa.employee_id ${w.sql()}`,
+    `SELECT COUNT(*) FROM shift_assignments sa JOIN employees e ON e.id = sa.employee_id JOIN work_shifts s ON s.id = sa.shift_id ${w.sql()}`,
     w.params,
     filter.page,
     filter.pageSize,
@@ -115,6 +115,13 @@ export async function deleteShiftAssignment(id: number): Promise<void> {
  */
 export async function resolveShift(employeeId: number, date: string, conn: Queryable = getPool()): Promise<WorkShift | null> {
   const weekday = isoWeekday(parseDate(date));
+  // Ca dieu chinh "nghi ngay nay" (shift_id NULL): ngay nghi -> nhu ngay khong co lich, tra ca mac dinh
+  const dayOff = await queryScalar<number>(
+    'SELECT COUNT(*) FROM shift_assignments WHERE employee_id = ? AND is_override = 1 AND shift_id IS NULL AND effective_from <= ? AND effective_to >= ?',
+    [employeeId, date, date],
+    conn,
+  );
+  if (Number(dayOff)) return getDefaultShift(conn);
   const rows = await query<WorkShift & { weekdays: string }>(
     `SELECT s.*, sa.weekdays FROM shift_assignments sa
      JOIN work_shifts s ON s.id = sa.shift_id
