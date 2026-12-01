@@ -5,10 +5,11 @@ import { TabNav } from '@/components/ui/misc';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EMPLOYEE_STATUS_LABELS, type EmployeeWithRelations } from '@/types';
 
-export type EmployeeTab = 'overview' | 'contracts' | 'dependents' | 'documents' | 'history';
+export type EmployeeTab = 'overview' | 'tasks' | 'contracts' | 'dependents' | 'documents' | 'history';
 
 const TABS: { key: EmployeeTab; label: string; path: string }[] = [
   { key: 'overview', label: 'Tổng quan', path: '' },
+  { key: 'tasks', label: 'Công việc', path: '/tasks' },
   { key: 'contracts', label: 'Hợp đồng', path: '/contracts' },
   { key: 'dependents', label: 'Người phụ thuộc', path: '/dependents' },
   { key: 'documents', label: 'Tài liệu', path: '/documents' },

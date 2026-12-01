@@ -52,6 +52,8 @@ export const MODULES = [
   // --- bo sung dot 3 ---
   'social',
   'points',
+  // --- bo sung dot 4 ---
+  'tasks',
 ] as const;
 export type Module = (typeof MODULES)[number];
 
@@ -126,6 +128,7 @@ export const MODULE_DEFINITIONS: Record<Module, ModuleDefinition> = {
   system: { label: 'Tác vụ tự động, email, giao diện', group: 'Hệ thống', actions: V },
   social: { label: 'Bảng tin & nhân viên của tháng', group: 'Phát triển', actions: V },
   points: { label: 'Điểm thưởng & đổi quà', group: 'Phát triển', actions: V },
+  tasks: { label: 'Công việc', group: 'Tổng quan', actions: ['view', 'view_all', 'manage'] },
 };
 
 /** Khoa quyen dang 'module:action' */
@@ -196,6 +199,8 @@ export const DEFAULT_ACCESS_MATRIX: Record<Module, AccessRule> = {
   system: { view: ['admin'], view_all: NONE, manage: ['admin'], approve: NONE },
   social: { view: ALL, view_all: NONE, manage: HR, approve: NONE },
   points: { view: ALL, view_all: NONE, manage: HR, approve: NONE },
+  // Moi nguoi xem / tao viec cua minh; truong phong tu dong thay viec cua phong (xem task.service); admin quan ly tat ca
+  tasks: { view: ALL, view_all: NONE, manage: ['admin'], approve: NONE },
 };
 
 /** Cac module bo sung o dot 2 (migration 027 cap quyen mac dinh cho vai tro he thong) */
@@ -212,6 +217,9 @@ export const PHASE2_MODULES: readonly Module[] = [
 
 /** Cac module bo sung o dot 3 (migration 041 cap quyen mac dinh cho vai tro he thong) */
 export const PHASE3_MODULES: readonly Module[] = ['social', 'points'];
+
+/** Cac module bo sung o dot 4 (migration 048 cap quyen mac dinh cho vai tro he thong) */
+export const PHASE4_MODULES: readonly Module[] = ['tasks'];
 
 /** Danh sach quyen mac dinh cua 1 vai tro he thong */
 export function defaultPermissionsFor(role: Role): PermissionKey[] {

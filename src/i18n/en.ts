@@ -90,6 +90,7 @@ export const en: Dictionary = {
 export const NAV_EN: Record<string, string> = {
   'Tổng quan': 'Overview',
   'Bảng điều khiển': 'Dashboard',
+  'Công việc': 'Tasks',
   'Hộp duyệt': 'Approvals',
   'Thông báo nội bộ': 'Announcements',
   'Báo cáo': 'Reports',
@@ -116,7 +117,7 @@ export const NAV_EN: Record<string, string> = {
   'Giải trình công': 'Attendance corrections',
   'Ca làm việc': 'Shifts',
   'Phân ca': 'Shift assignments',
-  'Lịch ca (kéo-thả)': 'Shift planner',
+  'Lịch ca': 'Shift planner',
   'Ngày lễ': 'Holidays',
   'Nghỉ phép & tăng ca': 'Leave & overtime',
   'Đơn nghỉ phép': 'Leave requests',

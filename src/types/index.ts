@@ -24,3 +24,5 @@ export * from './schedule';
 export * from './security';
 export * from './selfservice';
 export * from './social';
+// --- Dot 4 ---
+export * from './task';

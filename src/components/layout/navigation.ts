@@ -44,6 +44,7 @@ export const NAVIGATION: NavGroup[] = [
     title: 'Tổng quan',
     sections: [
       single('Bảng điều khiển', 'home', '/', 'dashboard'),
+      single('Công việc', 'briefcase', '/tasks', 'tasks'),
       single('Hộp duyệt', 'inbox', '/approvals', 'approvals'),
       single('Thông báo nội bộ', 'megaphone', '/announcements', 'announcements'),
       single('Báo cáo', 'documentChart', '/reports', 'reports'),
@@ -102,7 +103,7 @@ export const NAVIGATION: NavGroup[] = [
           { label: 'Giải trình công', href: '/attendance/adjustments', module: 'attendance' },
           { label: 'Ca làm việc', href: '/attendance/shifts', module: 'shifts' },
           { label: 'Phân ca', href: '/attendance/shift-assignments', module: 'shifts' },
-          { label: 'Lịch ca (kéo-thả)', href: '/attendance/schedule', module: 'shifts' },
+          { label: 'Lịch ca', href: '/attendance/schedule', module: 'shifts' },
           { label: 'Ngày lễ', href: '/holidays', module: 'holidays' },
         ],
       },
