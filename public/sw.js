@@ -4,7 +4,7 @@
  * - /_next/static: uu tien bo nho dem (file co hash, khong doi)
  * - Thong bao day (push) va xu ly bam vao thong bao
  */
-const VERSION = 'hrm-v1';
+const VERSION = 'hrm-v2';
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = '/offline';
 

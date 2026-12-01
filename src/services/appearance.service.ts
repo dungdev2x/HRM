@@ -1,12 +1,13 @@
 import 'server-only';
 import { execute, query } from '@/lib/db';
 import {
-  BRAND_COLORS,
+  BRAND_CHOICES,
   DEFAULT_APPEARANCE,
+  isHexColor,
   isLocale,
   isThemeMode,
   type AppearanceSettings,
-  type BrandColor,
+  type BrandChoice,
 } from '@/lib/appearance';
 
 /**
@@ -26,10 +27,12 @@ function parse(rows: { setting_key: string; setting_value: string }[]): Appearan
   const theme = get('default_theme');
   const locale = get('default_locale');
   const brand = get('brand_color');
+  const custom = get('brand_custom');
   return {
     default_theme: isThemeMode(theme) ? theme : DEFAULT_APPEARANCE.default_theme,
     allow_user_theme: (get('allow_user_theme') ?? 'true') === 'true',
-    brand_color: (BRAND_COLORS as readonly string[]).includes(brand ?? '') ? (brand as BrandColor) : DEFAULT_APPEARANCE.brand_color,
+    brand_color: (BRAND_CHOICES as readonly string[]).includes(brand ?? '') ? (brand as BrandChoice) : DEFAULT_APPEARANCE.brand_color,
+    brand_custom: isHexColor(custom) ? custom.toLowerCase() : DEFAULT_APPEARANCE.brand_custom,
     default_locale: isLocale(locale) ? locale : DEFAULT_APPEARANCE.default_locale,
     allow_user_locale: (get('allow_user_locale') ?? 'true') === 'true',
     app_name: get('app_name')?.trim() || DEFAULT_APPEARANCE.app_name,
@@ -57,6 +60,7 @@ export async function updateAppearance(input: AppearanceSettings): Promise<void>
     ['default_theme', input.default_theme],
     ['allow_user_theme', String(input.allow_user_theme)],
     ['brand_color', input.brand_color],
+    ['brand_custom', input.brand_custom.toLowerCase()],
     ['default_locale', input.default_locale],
     ['allow_user_locale', String(input.allow_user_locale)],
     ['app_name', input.app_name],

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
 import { UiPrefsProvider } from '@/components/providers/UiPrefsProvider';
 import { getLocale } from '@/i18n/server';
-import { BRAND_PRESETS, THEME_SCRIPT } from '@/lib/appearance';
+import { DEV_SW_CLEANUP_SCRIPT, resolveBrand, THEME_SCRIPT } from '@/lib/appearance';
 import { getAppearance } from '@/services/appearance.service';
 import './globals.css';
 
@@ -22,9 +22,12 @@ export const viewport: Viewport = {
   ],
 };
 
+/** Dev khong bat SW (xem usePwa) -> don SW cu de tranh vong tai lai trang */
+const DEV_WITHOUT_SW = process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_ENABLE_SW_DEV !== '1';
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [appearance, locale] = await Promise.all([getAppearance(), getLocale()]);
-  const brand = BRAND_PRESETS[appearance.brand_color] ?? BRAND_PRESETS.indigo;
+  const brand = resolveBrand(appearance);
   const brandVars = { '--brand-base': brand.base, '--brand-strong': brand.strong } as CSSProperties;
 
   return (
@@ -39,6 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {DEV_WITHOUT_SW && <script dangerouslySetInnerHTML={{ __html: DEV_SW_CLEANUP_SCRIPT }} />}
       </head>
       <body>
         <UiPrefsProvider locale={locale} appearance={appearance}>

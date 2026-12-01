@@ -7,10 +7,13 @@ import type { MessageKey } from '@/i18n';
 import {
   BRAND_COLORS,
   BRAND_PRESETS,
+  CUSTOM_BRAND,
+  contrastWithWhite,
+  isHexColor,
+  resolveBrand,
   LOCALES,
   THEME_MODES,
   type AppearanceSettings,
-  type BrandColor,
   type ThemeMode,
   reapplyThemeClient,
 } from '@/lib/appearance';
@@ -19,8 +22,7 @@ import { apiRequest } from '@/lib/client-api';
 const LOCALE_LABEL = { vi: 'Tiếng Việt', en: 'English' } as const;
 
 /** Bien mau chu dao cho khung xem truoc (phai khai bao lai vi --color-brand-* tinh tai :root) */
-function brandVars(color: BrandColor, dark: boolean): CSSProperties {
-  const { base, strong } = BRAND_PRESETS[color];
+function brandVars({ base, strong }: { base: string; strong: string }, dark: boolean): CSSProperties {
   const surface = dark ? '#0c0e14' : '#ffffff';
   return {
     '--brand-base': base,
@@ -77,6 +79,17 @@ export function AppearanceForm({ initial, canManage }: { initial: AppearanceSett
     setMsg(null);
   };
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const brand = resolveBrand(form);
+  const [hexDraft, setHexDraft] = useState(initial.brand_custom);
+  const isCustom = form.brand_color === CUSTOM_BRAND;
+
+  function setCustom(hex: string): void {
+    setHexDraft(hex);
+    if (isHexColor(hex)) {
+      setForm((f) => ({ ...f, brand_color: CUSTOM_BRAND, brand_custom: hex.toLowerCase() }));
+      setMsg(null);
+    }
+  }
 
   async function save(): Promise<void> {
     setSaving(true);
@@ -132,24 +145,104 @@ export function AppearanceForm({ initial, canManage }: { initial: AppearanceSett
 
         <section className="card p-5" data-tour="appearance-brand">
           <h2 className="text-base font-semibold text-slate-800">{t('appearance.brand_section')}</h2>
-          <div className="mt-4 flex flex-wrap gap-3" role="radiogroup" aria-label={t('appearance.brand_section')}>
-            {BRAND_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={form.brand_color === c}
-                disabled={!canManage}
-                onClick={() => set('brand_color', c)}
-                className={`flex items-center gap-2 rounded-full border-2 py-1 pr-3 pl-1 text-sm ${
-                  form.brand_color === c ? 'border-slate-800' : 'border-slate-200 hover:border-slate-300'
-                }`}
+          <p className="mt-1 text-xs text-slate-500">Chọn một màu có sẵn hoặc tự chọn trong bảng màu. Màu nút được tự làm đậm để chữ trắng luôn dễ đọc.</p>
+          <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7" role="radiogroup" aria-label={t('appearance.brand_section')}>
+            {BRAND_COLORS.map((c) => {
+              const active = form.brand_color === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={!canManage}
+                  onClick={() => set('brand_color', c)}
+                  title={BRAND_PRESETS[c].label.vi}
+                  className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-xs transition ${
+                    active ? 'border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-500' : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  <span
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-white shadow-sm"
+                    style={{ background: `linear-gradient(135deg, ${BRAND_PRESETS[c].base}, ${BRAND_PRESETS[c].strong})` }}
+                    aria-hidden="true"
+                  >
+                    {active && '✓'}
+                  </span>
+                  <span className="truncate">{BRAND_PRESETS[c].label.vi.replace(' (mặc định)', '')}</span>
+                </button>
+              );
+            })}
+            {/* Tu chon trong bang mau */}
+            <label
+              role="radio"
+              aria-checked={isCustom}
+              title="Tự chọn màu"
+              className={`relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-xs transition ${
+                isCustom ? 'border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-500' : 'border-dashed border-slate-300 text-slate-600 hover:border-slate-400'
+              } ${canManage ? '' : 'pointer-events-none opacity-60'}`}
+            >
+              <span
+                className="flex h-7 w-7 items-center justify-center rounded-full text-white shadow-sm"
+                style={{
+                  background: isCustom
+                    ? form.brand_custom
+                    : 'conic-gradient(#ef4444, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444)',
+                }}
+                aria-hidden="true"
               >
-                <span className="h-6 w-6 rounded-full" style={{ background: BRAND_PRESETS[c].base }} aria-hidden="true" />
-                <span className="text-slate-700">{BRAND_PRESETS[c].label.vi}</span>
-              </button>
-            ))}
+                {isCustom ? '✓' : '+'}
+              </span>
+              <span className="truncate">Tự chọn</span>
+              <input
+                type="color"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                value={form.brand_custom}
+                disabled={!canManage}
+                onChange={(e) => setCustom(e.target.value)}
+                onClick={() => {
+                  if (!isCustom) setCustom(form.brand_custom);
+                }}
+                aria-label="Chọn màu trong bảng màu"
+              />
+            </label>
           </div>
+
+          {isCustom && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <input
+                type="color"
+                className="h-10 w-14 cursor-pointer rounded-md border border-slate-300 bg-white p-1"
+                value={form.brand_custom}
+                disabled={!canManage}
+                onChange={(e) => setCustom(e.target.value)}
+                aria-label="Bảng màu"
+              />
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-500" htmlFor="ap-hex">
+                  Mã màu
+                </label>
+                <input
+                  id="ap-hex"
+                  className={`input h-9 w-32 font-mono uppercase ${isHexColor(hexDraft) ? '' : 'border-red-400'}`}
+                  value={hexDraft}
+                  maxLength={7}
+                  disabled={!canManage}
+                  onChange={(e) => setCustom(e.target.value.startsWith('#') ? e.target.value : `#${e.target.value}`)}
+                  placeholder="#6366F1"
+                />
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span className="h-9 w-9 rounded-md" style={{ background: brand.base }} title={`Màu chính ${brand.base}`} />
+                <span className="h-9 w-9 rounded-md" style={{ background: brand.strong }} title={`Màu nút ${brand.strong}`} />
+                <span>
+                  Màu nút <span className="font-mono">{brand.strong.toUpperCase()}</span>
+                  <br />
+                  Tương phản chữ trắng {contrastWithWhite(brand.strong).toFixed(1)}:1
+                </span>
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="card p-5" data-tour="appearance-locale">
@@ -234,7 +327,7 @@ export function AppearanceForm({ initial, canManage }: { initial: AppearanceSett
             </div>
           </div>
           <div className={previewDark ? 'dark' : ''}>
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm" style={brandVars(form.brand_color, previewDark)}>
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm" style={brandVars(brand, previewDark)}>
               <div className="flex h-10 items-center gap-2 border-b border-slate-200 bg-white px-3">
                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-600 text-[10px] font-bold text-white">HR</span>
                 <span className="text-sm font-semibold text-slate-800">{form.app_name || 'HRM'}</span>
