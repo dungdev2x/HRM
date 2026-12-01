@@ -1,4 +1,5 @@
 import 'server-only';
+import { dbSslOptions } from './db-ssl';
 import mysql, {
   type Pool,
   type PoolConnection,
@@ -44,7 +45,14 @@ export function getPool(): Pool {
       password: process.env.DB_PASSWORD ?? '',
       database: process.env.DB_NAME ?? 'hrm',
       timezone: process.env.DB_TIMEZONE ?? '+07:00',
-      connectionLimit: 10,
+      connectionLimit: Number(process.env.DB_POOL_SIZE ?? 10),
+      // DB tren cloud (TiDB Serverless...) tu dong ngat ket noi ranh: giu ket noi song va
+      // tu dong dong ket noi ranh truoc khi server ngat, tranh loi ECONNRESET khi dung lai
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 10_000,
+      idleTimeout: Number(process.env.DB_IDLE_TIMEOUT_MS ?? 30_000),
+      maxIdle: Number(process.env.DB_POOL_SIZE ?? 10),
+      ssl: dbSslOptions(),
       dateStrings: true,
       decimalNumbers: true,
       supportBigNumbers: true,

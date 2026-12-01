@@ -8,10 +8,11 @@ const migration: Migration = {
   up: [
     `ALTER TABLE work_shifts ADD COLUMN color VARCHAR(20) NULL COMMENT 'Mau hien thi tren lich ca (#rrggbb)' AFTER name`,
     `UPDATE work_shifts SET color = ELT(MOD(id - 1, ${PALETTE.length}) + 1, ${PALETTE.map((c) => `'${c}'`).join(', ')}) WHERE color IS NULL`,
+    // TiDB: them cot va chi muc tren cot do phai la 2 lenh ALTER rieng
     `ALTER TABLE shift_assignments
       ADD COLUMN is_override TINYINT(1) NOT NULL DEFAULT 0
-        COMMENT '1 = ca dieu chinh cho dung 1 ngay (tu lich keo-tha), uu tien hon phan ca co dinh' AFTER weekdays,
-      ADD KEY idx_shift_assignments_override (employee_id, is_override, effective_from)`,
+        COMMENT '1 = ca dieu chinh cho dung 1 ngay (tu lich keo-tha), uu tien hon phan ca co dinh' AFTER weekdays`,
+    `ALTER TABLE shift_assignments ADD KEY idx_shift_assignments_override (employee_id, is_override, effective_from)`,
   ],
   down: [
     "DELETE FROM shift_assignments WHERE is_override = 1",

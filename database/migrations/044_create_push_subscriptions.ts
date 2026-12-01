@@ -17,8 +17,9 @@ const migration: Migration = {
       KEY idx_push_user (user_id),
       CONSTRAINT fk_push_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     ) ${TABLE_OPTIONS}`,
-    `ALTER TABLE notifications ADD COLUMN pushed_at DATETIME NULL COMMENT 'Da gui thong bao day (hoac bo qua)' AFTER read_at,
-       ADD KEY idx_notifications_push (pushed_at, created_at)`,
+    // TiDB: them cot va chi muc tren cot do phai la 2 lenh ALTER rieng
+    `ALTER TABLE notifications ADD COLUMN pushed_at DATETIME NULL COMMENT 'Da gui thong bao day (hoac bo qua)' AFTER read_at`,
+    `ALTER TABLE notifications ADD KEY idx_notifications_push (pushed_at, created_at)`,
   ],
   down: [
     'ALTER TABLE notifications DROP KEY idx_notifications_push, DROP COLUMN pushed_at',

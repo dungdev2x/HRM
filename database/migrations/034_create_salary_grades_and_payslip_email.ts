@@ -19,9 +19,9 @@ const migration: Migration = {
       KEY idx_salary_grades_position (position_id),
       CONSTRAINT fk_salary_grades_position FOREIGN KEY (position_id) REFERENCES positions(id) ON DELETE SET NULL
     ) ${TABLE_OPTIONS}`,
-    `ALTER TABLE employees
-      ADD COLUMN salary_grade_id INT UNSIGNED NULL COMMENT 'Bac luong dang huong' AFTER insurance_salary,
-      ADD CONSTRAINT fk_employees_salary_grade FOREIGN KEY (salary_grade_id) REFERENCES salary_grades(id) ON DELETE SET NULL`,
+    // TiDB: them cot va khoa ngoai tren cot do phai la 2 lenh ALTER rieng
+    `ALTER TABLE employees ADD COLUMN salary_grade_id INT UNSIGNED NULL COMMENT 'Bac luong dang huong' AFTER insurance_salary`,
+    `ALTER TABLE employees ADD CONSTRAINT fk_employees_salary_grade FOREIGN KEY (salary_grade_id) REFERENCES salary_grades(id) ON DELETE SET NULL`,
     `ALTER TABLE payslips ADD COLUMN email_sent_at DATETIME NULL COMMENT 'Lan gui phieu luong qua email gan nhat' AFTER note`,
     `INSERT IGNORE INTO system_settings (setting_key, setting_value, value_type, group_name, label, description) VALUES
       ('payroll.bank_file_format', 'generic', 'string', 'payroll', 'Mẫu file chuyển khoản lương mặc định',

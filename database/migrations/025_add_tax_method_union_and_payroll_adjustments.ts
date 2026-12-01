@@ -1,5 +1,6 @@
 import { TABLE_OPTIONS, TIMESTAMPS, type Migration } from '../types';
 
+// TiDB khong cho AFTER tro toi cot them trong cung lenh ALTER -> cot moi noi tiep cuoi bang
 const migration: Migration = {
   description: 'Them phuong phap tinh thue TNCN, doan vien cong doan cho nhan vien; bang dieu chinh luong thu cong',
   up: [
@@ -7,7 +8,7 @@ const migration: Migration = {
       ADD COLUMN pit_method ENUM('progressive','flat_10','none') NOT NULL DEFAULT 'progressive'
         COMMENT 'progressive = luy tien (HDLD >= 3 thang); flat_10 = khau tru 10% (khong HD / HD < 3 thang); none = khong khau tru (co cam ket 08/CK-TNCN)'
         AFTER insurance_salary,
-      ADD COLUMN is_union_member TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Doan vien cong doan (dong doan phi)' AFTER pit_method`,
+      ADD COLUMN is_union_member TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Doan vien cong doan (dong doan phi)'`,
     // Cong tac vien / thuc tap sinh truoc day khong co cot nay: mac dinh khau tru 10%
     `UPDATE employees SET pit_method = 'flat_10' WHERE employment_type IN ('contractor','intern')`,
     `ALTER TABLE payslips

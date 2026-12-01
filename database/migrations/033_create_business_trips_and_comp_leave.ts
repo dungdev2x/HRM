@@ -6,7 +6,7 @@ const migration: Migration = {
     `ALTER TABLE overtime_requests
       ADD COLUMN compensate_with_leave TINYINT(1) NOT NULL DEFAULT 0
         COMMENT 'Quy doi thanh ngay nghi bu thay vi tra luong lam them' AFTER rate_multiplier,
-      ADD COLUMN comp_leave_days DECIMAL(4,1) NULL COMMENT 'So ngay nghi bu da cong vao quy phep' AFTER compensate_with_leave`,
+      ADD COLUMN comp_leave_days DECIMAL(4,1) NULL COMMENT 'So ngay nghi bu da cong vao quy phep'`,
     `INSERT INTO leave_types (code, name, days_per_year, is_paid, requires_attachment, allow_carry_over, max_carry_over_days, color, description, is_active)
      SELECT 'COMP', 'Nghỉ bù', 0, 1, 0, 0, 0, '#00b894', 'Ngày nghỉ bù quy đổi từ giờ làm thêm vào ngày nghỉ / ngày lễ', 1
      FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM leave_types WHERE code = 'COMP')`,

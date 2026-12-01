@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import mysql, { type Connection } from 'mysql2/promise';
+import { dbSslOptions } from '../src/lib/db-ssl';
 
 export interface DbConfig {
   host: string;
@@ -29,6 +30,7 @@ export async function createConnection(): Promise<Connection> {
     port: config.port,
     user: config.user,
     password: config.password,
+    ssl: dbSslOptions(),
   });
   await bootstrap.query(
     `CREATE DATABASE IF NOT EXISTS \`${config.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
@@ -42,6 +44,7 @@ export async function createConnection(): Promise<Connection> {
     password: config.password,
     database: config.database,
     timezone: config.timezone,
+    ssl: dbSslOptions(),
     dateStrings: true,
     decimalNumbers: true,
   });

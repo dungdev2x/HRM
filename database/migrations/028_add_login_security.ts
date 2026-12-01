@@ -17,17 +17,18 @@ const SETTINGS: [string, string, string, string, string | null][] = [
 
 const esc = (s: string | null): string => (s === null ? 'NULL' : `'${s.replace(/'/g, "''")}'`);
 
+// TiDB khong cho AFTER tro toi cot them trong cung lenh ALTER -> cot moi noi tiep cuoi bang
 const migration: Migration = {
   description: 'Bao mat dang nhap: khoa tai khoan, phien, xac thuc 2 buoc, dat lai mat khau, gioi han tan suat',
   up: [
     `ALTER TABLE users
       ADD COLUMN failed_login_count SMALLINT UNSIGNED NOT NULL DEFAULT 0 AFTER last_login_at,
-      ADD COLUMN locked_until DATETIME NULL AFTER failed_login_count,
-      ADD COLUMN password_changed_at DATETIME NULL AFTER locked_until,
-      ADD COLUMN session_version INT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Tang len de dang xuat moi thiet bi' AFTER password_changed_at,
-      ADD COLUMN two_factor_secret VARCHAR(255) NULL COMMENT 'Khoa TOTP da ma hoa AES-256-GCM' AFTER session_version,
-      ADD COLUMN two_factor_enabled TINYINT(1) NOT NULL DEFAULT 0 AFTER two_factor_secret,
-      ADD COLUMN two_factor_recovery_codes JSON NULL COMMENT 'Mang sha256 cua ma khoi phuc chua dung' AFTER two_factor_enabled`,
+      ADD COLUMN locked_until DATETIME NULL,
+      ADD COLUMN password_changed_at DATETIME NULL,
+      ADD COLUMN session_version INT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Tang len de dang xuat moi thiet bi',
+      ADD COLUMN two_factor_secret VARCHAR(255) NULL COMMENT 'Khoa TOTP da ma hoa AES-256-GCM',
+      ADD COLUMN two_factor_enabled TINYINT(1) NOT NULL DEFAULT 0,
+      ADD COLUMN two_factor_recovery_codes JSON NULL COMMENT 'Mang sha256 cua ma khoi phuc chua dung'`,
     `CREATE TABLE password_reset_tokens (
       id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
       user_id INT UNSIGNED NOT NULL,
