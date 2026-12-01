@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
 import { UiPrefsProvider } from '@/components/providers/UiPrefsProvider';
-import { getUiPreferences } from '@/i18n/server';
-import { BRAND_PRESETS, SYSTEM_THEME_SCRIPT } from '@/lib/appearance';
+import { getLocale } from '@/i18n/server';
+import { BRAND_PRESETS, THEME_SCRIPT } from '@/lib/appearance';
 import { getAppearance } from '@/services/appearance.service';
 import './globals.css';
 
@@ -17,31 +17,31 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
-    { media: '(prefers-color-scheme: dark)', color: '#111a2b' },
+    { media: '(prefers-color-scheme: light)', color: '#f5f6fa' },
+    { media: '(prefers-color-scheme: dark)', color: '#0c0e14' },
   ],
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [appearance, prefs] = await Promise.all([getAppearance(), getUiPreferences()]);
-  const brand = BRAND_PRESETS[appearance.brand_color];
+  const [appearance, locale] = await Promise.all([getAppearance(), getLocale()]);
+  const brand = BRAND_PRESETS[appearance.brand_color] ?? BRAND_PRESETS.indigo;
   const brandVars = { '--brand-base': brand.base, '--brand-strong': brand.strong } as CSSProperties;
 
   return (
-    // suppressHydrationWarning: (1) tien ich trinh duyet hay chen thuoc tinh vao <html>;
-    // (2) che do 'system' do script ben duoi dat lop .dark truoc khi React hydrate.
+    // Che do giao dien do THEME_SCRIPT quyet dinh tren trinh duyet (localStorage) truoc khi trang hien,
+    // nen lop .dark / data-theme-mode tren <html> khac ban render cua server -> suppressHydrationWarning.
     <html
-      lang={prefs.locale}
-      className={prefs.theme === 'dark' ? 'dark' : undefined}
-      data-theme-mode={prefs.theme}
+      lang={locale}
+      data-default-theme={appearance.default_theme}
+      data-allow-user-theme={appearance.allow_user_theme ? '1' : '0'}
       style={brandVars}
       suppressHydrationWarning
     >
       <head>
-        {prefs.theme === 'system' && <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
-        <UiPrefsProvider locale={prefs.locale} theme={prefs.theme} appearance={appearance}>
+        <UiPrefsProvider locale={locale} appearance={appearance}>
           {children}
         </UiPrefsProvider>
       </body>

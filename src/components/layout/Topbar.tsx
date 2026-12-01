@@ -2,6 +2,7 @@
 
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CommandPalette, usePaletteShortcutLabel } from '@/components/command/CommandPalette';
 import { usePwa } from '@/components/pwa/usePwa';
@@ -11,6 +12,7 @@ import { TourMenu } from '@/components/tour/TourMenu';
 import { apiRequest } from '@/lib/client-api';
 import type { SessionUser } from '@/types';
 import { PreferencesSwitcher } from '@/components/providers/PreferencesSwitcher';
+import { ThemeModeToggle } from '@/components/providers/ThemeModeToggle';
 import { useT } from '@/components/providers/UiPrefsProvider';
 import { Icon } from './icons';
 import type { NavGroup } from './navigation';
@@ -27,6 +29,7 @@ export interface TopbarProps {
 
 export function Topbar({ user, unreadCount, collapsed, navigation, onToggleSidebar }: TopbarProps) {
   const t = useT();
+  const router = useRouter();
   const { unread, toasts, dismiss } = useNotificationStream(unreadCount);
   const pwa = usePwa();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -34,7 +37,8 @@ export function Topbar({ user, unreadCount, collapsed, navigation, onToggleSideb
 
   async function logout(): Promise<void> {
     await apiRequest('/api/auth/logout', 'POST');
-    window.location.href = '/login';
+    router.replace('/login');
+    router.refresh();
   }
   const badge = unread > 99 ? '99+' : String(unread);
   const pushOn = pwa.push === 'on';
@@ -74,6 +78,9 @@ export function Topbar({ user, unreadCount, collapsed, navigation, onToggleSideb
       </button>
 
       <div className="ml-auto flex items-center gap-2">
+        <div className="hidden sm:block" data-tour="topbar-theme">
+          <ThemeModeToggle />
+        </div>
         <TourMenu />
         <Link
           href="/notifications"

@@ -12,6 +12,7 @@ import {
   type AppearanceSettings,
   type BrandColor,
   type ThemeMode,
+  reapplyThemeClient,
 } from '@/lib/appearance';
 import { apiRequest } from '@/lib/client-api';
 
@@ -20,7 +21,7 @@ const LOCALE_LABEL = { vi: 'Tiếng Việt', en: 'English' } as const;
 /** Bien mau chu dao cho khung xem truoc (phai khai bao lai vi --color-brand-* tinh tai :root) */
 function brandVars(color: BrandColor, dark: boolean): CSSProperties {
   const { base, strong } = BRAND_PRESETS[color];
-  const surface = dark ? '#111a2b' : '#ffffff';
+  const surface = dark ? '#0c0e14' : '#ffffff';
   return {
     '--brand-base': base,
     '--brand-strong': strong,
@@ -35,20 +36,20 @@ function brandVars(color: BrandColor, dark: boolean): CSSProperties {
 /** Hinh minh hoa nho cho the chon che do */
 function ThemeThumb({ mode }: { mode: ThemeMode }) {
   const light = (
-    <div className="flex h-full w-full gap-1 bg-[#f8fafc] p-1.5">
-      <div className="w-1/4 rounded-sm bg-white" />
+    <div className="flex h-full w-full gap-1 bg-[#eef0f5] p-1.5">
+      <div className="w-1/4 rounded-sm bg-[#ffffff]" />
       <div className="flex-1 space-y-1">
-        <div className="h-2 rounded-sm bg-white" />
-        <div className="h-6 rounded-sm bg-white" />
+        <div className="h-2 rounded-sm bg-[#ffffff]" />
+        <div className="h-6 rounded-sm bg-[#ffffff]" />
       </div>
     </div>
   );
   const dark = (
-    <div className="flex h-full w-full gap-1 bg-[#111a2b] p-1.5">
-      <div className="w-1/4 rounded-sm bg-[#172033]" />
+    <div className="flex h-full w-full gap-1 bg-[#0c0e14] p-1.5">
+      <div className="w-1/4 rounded-sm bg-[#1a1e28]" />
       <div className="flex-1 space-y-1">
-        <div className="h-2 rounded-sm bg-[#172033]" />
-        <div className="h-6 rounded-sm bg-[#172033]" />
+        <div className="h-2 rounded-sm bg-[#1a1e28]" />
+        <div className="h-6 rounded-sm bg-[#1a1e28]" />
       </div>
     </div>
   );
@@ -82,7 +83,10 @@ export function AppearanceForm({ initial, canManage }: { initial: AppearanceSett
     const res = await apiRequest('/api/system/appearance', 'PUT', form);
     setSaving(false);
     setMsg(res.success ? { ok: true, text: t('appearance.saved') } : { ok: false, text: res.error });
-    if (res.success) router.refresh();
+    if (res.success) {
+      reapplyThemeClient(form); // nguoi chua tu chon che do -> theo mac dinh moi ngay
+      router.refresh();
+    }
   }
 
   return (
