@@ -147,7 +147,7 @@ export const DEFAULT_SETTINGS: SettingDefinition[] = [
   { key: 'security.password_require_complexity', value: '1', value_type: 'boolean', group_name: 'security', label: 'Mật khẩu phải có chữ hoa, chữ thường và chữ số', description: null },
   {
     key: 'security.require_2fa_roles',
-    value: 'admin,accountant',
+    value: '',
     value_type: 'string',
     group_name: 'security',
     label: 'Vai trò bắt buộc xác thực 2 bước',

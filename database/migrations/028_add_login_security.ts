@@ -7,7 +7,7 @@ const SETTINGS: [string, string, string, string, string | null][] = [
   ['security.password_require_complexity', '1', 'boolean', 'Mật khẩu phải có chữ hoa, chữ thường và chữ số', null],
   [
     'security.require_2fa_roles',
-    'admin,accountant',
+    '',
     'string',
     'Vai trò bắt buộc xác thực 2 bước',
     'Mã vai trò cách nhau dấu phẩy; người dùng thuộc các vai trò này phải bật 2FA trước khi dùng hệ thống',

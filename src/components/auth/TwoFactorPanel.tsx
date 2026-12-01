@@ -62,7 +62,8 @@ export function TwoFactorPanel({ enabled, recoveryCodesLeft, afterEnableHref }: 
 
   function finish(): void {
     if (afterEnableHref) {
-      window.location.href = afterEnableHref;
+      router.replace(afterEnableHref);
+      router.refresh();
       return;
     }
     setStage('idle');

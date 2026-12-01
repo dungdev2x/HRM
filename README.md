@@ -53,8 +53,8 @@ Biến môi trường tùy chọn (xem `.env.example`):
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Thông báo đẩy (PWA). Tạo khóa: `npx tsx scripts/generate-vapid.ts` |
 | `JOBS_DISABLED=true` | Tắt tác vụ tự động chạy trong tiến trình web |
 
-> **Xác thực 2 bước:** mặc định vai trò Quản trị và Kế toán **bắt buộc** bật 2FA ở lần đăng nhập đầu (cần ứng dụng Google / Microsoft Authenticator).
-> Muốn tắt khi demo: *Cấu hình → Bảo mật đăng nhập → Vai trò bắt buộc 2FA* để trống.
+> **Xác thực 2 bước:** mặc định không bắt buộc — mỗi người có thể tự bật 2FA trong *Hồ sơ → Bảo mật*.
+> Muốn bắt buộc cho một số vai trò: *Cấu hình → Bảo mật đăng nhập → Vai trò bắt buộc 2FA* (vd. `admin,accountant`).
 
 ### Tài khoản mẫu
 

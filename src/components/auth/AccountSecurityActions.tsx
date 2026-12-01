@@ -1,10 +1,12 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { apiRequest } from '@/lib/client-api';
 
 /** Bat/tat nhan email thong bao + dang xuat moi thiet bi (trang Ho so) */
 export function AccountSecurityActions({ emailEnabled }: { emailEnabled: boolean }) {
+  const router = useRouter();
   const [email, setEmail] = useState(emailEnabled);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -24,7 +26,8 @@ export function AccountSecurityActions({ emailEnabled }: { emailEnabled: boolean
     const res = await apiRequest('/api/auth/logout-all', 'POST', {});
     setBusy(false);
     if (!res.success) return setMsg(res.error);
-    window.location.href = '/login';
+    router.replace('/login');
+    router.refresh();
   }
 
   return (
