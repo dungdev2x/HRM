@@ -1,0 +1,171 @@
+@import 'tailwindcss';
+
+/* Bien the dark: dung lop .dark tren <html> (do root layout / script dat), khong dua vao media query */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #d9eaff;
+  --color-brand-500: #2f6fed;
+  --color-brand-600: #1f5ad6;
+  --color-brand-700: #1a48ad;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+  }
+}
+
+@layer components {
+  .input {
+    @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm
+      placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none
+      disabled:bg-slate-100 disabled:text-slate-500;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-slate-700;
+  }
+  .card {
+    @apply rounded-lg border border-slate-200 bg-white shadow-sm;
+  }
+  .table-base {
+    @apply min-w-full divide-y divide-slate-200 text-sm;
+  }
+  .table-base th {
+    @apply bg-slate-50 px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase;
+  }
+  .table-base td {
+    @apply px-4 py-2.5 align-middle text-slate-700;
+  }
+}
+
+/* ======================================================================
+   MAU CHU DAO (do quan tri vien chon tai /system/appearance)
+   Root layout dat --brand-base / --brand-strong tren <html>; cac sac do con lai tu tron mau.
+   ====================================================================== */
+:root {
+  --brand-base: #2f6fed;
+  --brand-strong: #1f5ad6;
+  --color-brand-500: var(--brand-base);
+  --color-brand-600: var(--brand-strong);
+  --color-brand-50: color-mix(in srgb, var(--brand-base) 8%, #ffffff);
+  --color-brand-100: color-mix(in srgb, var(--brand-base) 17%, #ffffff);
+  --color-brand-700: color-mix(in srgb, var(--brand-strong) 82%, #000000);
+
+  /* Mau bieu do (che do sang) - thu tu co dinh, da kiem tra an toan mu mau */
+  --chart-ink-primary: #191919;
+  --chart-ink-secondary: #666666;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-surface: #ffffff;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  color-scheme: light;
+}
+
+/* ======================================================================
+   CHE DO TOI
+   Thay vi sua tung trang, anh xa lai bang mau o tang bien CSS:
+   - Thang slate dao nguoc (chu dam <-> nen nhat)
+   - "white" = mat the (card); chu trang tren nut van giu trang
+   - Cac sac do nhat (50/100/200/300) cua mau trang thai -> nen toi pha mau; 700 -> chu sang
+   ====================================================================== */
+.dark {
+  color-scheme: dark;
+
+  --color-white: #172033;
+  --color-slate-50: #111a2b;
+  --color-slate-100: #1c2639;
+  --color-slate-200: #2a3549;
+  --color-slate-300: #3a465c;
+  --color-slate-400: #6b7a92;
+  --color-slate-500: #93a1b6;
+  --color-slate-600: #aab6c8;
+  --color-slate-700: #c7d0dd;
+  --color-slate-800: #dde3ec;
+  --color-slate-900: #eef2f7;
+  --color-slate-950: #f8fafc;
+
+  --color-brand-50: color-mix(in srgb, var(--brand-base) 16%, #111a2b);
+  --color-brand-100: color-mix(in srgb, var(--brand-base) 28%, #111a2b);
+  --color-brand-700: color-mix(in srgb, var(--brand-base) 62%, #ffffff);
+
+  --color-emerald-50: #0f2a22;
+  --color-emerald-100: #123629;
+  --color-emerald-200: #1b5140;
+  --color-emerald-300: #1f6b52;
+  --color-emerald-700: #6ee7b7;
+  --color-red-50: #2e1518;
+  --color-red-100: #3d1a1e;
+  --color-red-200: #5c2328;
+  --color-red-300: #7a2d33;
+  --color-red-700: #fca5a5;
+  --color-amber-50: #2c2311;
+  --color-amber-100: #3a2d12;
+  --color-amber-200: #5a4416;
+  --color-amber-300: #77591a;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-blue-50: #14233f;
+  --color-blue-200: #1f3a6b;
+  --color-blue-700: #93c5fd;
+  --color-violet-50: #221b40;
+  --color-violet-200: #362a6b;
+  --color-violet-700: #c4b5fd;
+  --color-orange-50: #2e1c10;
+  --color-orange-200: #5a3415;
+  --color-orange-700: #fdba74;
+
+  --chart-ink-primary: #efefef;
+  --chart-ink-secondary: #9c9c9c;
+  --chart-grid: #2c3547;
+  --chart-axis: #4a5568;
+  --chart-surface: #172033;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+}
+
+/* Chu trang tren nen mau (nut, huy hieu) phai giu trang du "white" da thanh mau mat the */
+.dark .text-white,
+.dark .hover\:text-white:hover,
+.dark .file\:text-white::file-selector-button {
+  color: #ffffff;
+}
+
+/* Nen toi co chu dich (tooltip, lop phu modal/tour) giu toi o ca hai che do */
+.dark .bg-slate-900 {
+  background-color: #020617;
+}
+.dark .bg-slate-900\/40 {
+  background-color: rgb(2 6 23 / 0.6);
+}
+.dark .bg-slate-900\/55 {
+  background-color: rgb(2 6 23 / 0.7);
+}
+
+/* Bong do nhe hon va vien ro hon tren nen toi */
+.dark .card,
+.dark .shadow-sm {
+  --tw-shadow-color: rgb(0 0 0 / 0.4);
+}
+
+/* Anh / bieu tuong co nen trang trong noi dung nguoi dung (vd chu ky) */
+.dark img[data-keep-light] {
+  background-color: #ffffff;
+  border-radius: 4px;
+}
