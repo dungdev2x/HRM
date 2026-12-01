@@ -1,0 +1,29 @@
+import { ok, parseBody, parseId, withAuth } from '@/lib/api';
+import { writeAudit } from '@/lib/audit';
+import { deleteAllowanceType, getAllowanceType, updateAllowanceType } from '@/services/allowance.service';
+import { allowanceTypeSchema } from '@/validations/payroll';
+
+type Params = { id: string };
+
+export const GET = withAuth<Params>(async ({ params }) => ok(await getAllowanceType(parseId(params.id))), { module: 'allowances' });
+
+export const PUT = withAuth<Params>(
+  async ({ req, params, user }) => {
+    const id = parseId(params.id);
+    const input = await parseBody(req, allowanceTypeSchema);
+    await updateAllowanceType(id, input);
+    await writeAudit({ user, action: 'update', entity: 'allowance_type', entityId: id, changes: input, req });
+    return ok({ id }, 'Cập nhật thành công');
+  },
+  { module: 'allowances', action: 'manage' },
+);
+
+export const DELETE = withAuth<Params>(
+  async ({ req, params, user }) => {
+    const id = parseId(params.id);
+    await deleteAllowanceType(id);
+    await writeAudit({ user, action: 'delete', entity: 'allowance_type', entityId: id, req });
+    return ok(null, 'Đã xóa loại phụ cấp');
+  },
+  { module: 'allowances', action: 'manage' },
+);
