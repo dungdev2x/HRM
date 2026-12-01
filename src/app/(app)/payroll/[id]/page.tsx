@@ -175,7 +175,7 @@ export default async function PayrollPeriodPage({ params, searchParams }: { para
                   </summary>
                   <div className="absolute right-0 z-30 mt-1 w-56 rounded-md border border-slate-200 bg-white py-1 text-sm shadow-lg">
                     {BANK_FILE_FORMATS.map((f) => (
-                      <a key={f} href={`/api/payroll-periods/${period.id}/bank-file?bank=${f}`} className="block px-3 py-2 text-slate-700 hover:bg-slate-50">
+                      <a key={f} href={`/api/payroll-periods/${period.id}/bank-file?bank=${f}`} download className="block px-3 py-2 text-slate-700 hover:bg-slate-50">
                         {BANK_FILE_FORMAT_LABELS[f]}
                       </a>
                     ))}

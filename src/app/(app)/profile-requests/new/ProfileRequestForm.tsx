@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { SelectField } from '@/components/ui/SelectField';
@@ -294,9 +295,9 @@ export function ProfileRequestForm({ current, dependents }: ProfileRequestFormPr
           <span className="mr-auto text-sm text-slate-600">
             <strong className="text-slate-900">{totalChanges}</strong> thay đổi sẽ được gửi duyệt
           </span>
-          <a href="/profile-requests" className="rounded-md border border-slate-300 bg-white px-5 py-2 text-sm text-slate-600 hover:bg-slate-50">
+          <Link href="/profile-requests" className="rounded-md border border-slate-300 bg-white px-5 py-2 text-sm text-slate-600 hover:bg-slate-50">
             Hủy
-          </a>
+          </Link>
           <button
             type="submit"
             disabled={saving || uploading || totalChanges === 0}

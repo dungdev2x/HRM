@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { EntityForm } from '@/components/ui/EntityForm';
 import { DescriptionList } from '@/components/ui/misc';
@@ -67,9 +68,9 @@ export default async function ProfilePage() {
           {employee && (
             <p className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
               Thông tin chưa đúng hoặc đã thay đổi?
-              <a href="/profile-requests/new" className="font-medium text-brand-700 hover:underline" data-tour="profile-request-entry">
+              <Link href="/profile-requests/new" className="font-medium text-brand-700 hover:underline" data-tour="profile-request-entry">
                 Đề nghị cập nhật thông tin →
-              </a>
+              </Link>
             </p>
           )}
         </Card>

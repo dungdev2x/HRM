@@ -69,7 +69,7 @@ export default async function PayslipPage({ params }: { params: PageParams }) {
         actions={
           <>
             <StatusBadge value={p.status} labels={PAYSLIP_STATUS_LABELS} />
-            <a href={`/api/payslips/${p.id}/pdf`} className={buttonClass('secondary', 'md')} data-tour="payslip-pdf">
+            <a href={`/api/payslips/${p.id}/pdf`} download className={buttonClass('secondary', 'md')} data-tour="payslip-pdf">
               ⬇ Tải PDF
             </a>
             {canManage && p.status !== 'draft' && (

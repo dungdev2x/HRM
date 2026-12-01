@@ -84,7 +84,7 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
               endpoint="/api/exports/attendance_summary"
               params={{ year: String(year), month: String(month), department_id: departmentId ? String(departmentId) : undefined }}
             />
-            <a href={exportHref} className={buttonClass('secondary')} title="Bảng công chi tiết theo ngày">
+            <a href={exportHref} download className={buttonClass('secondary')} title="Bảng công chi tiết theo ngày">
               ⬇ CSV chi tiết
             </a>
           </>

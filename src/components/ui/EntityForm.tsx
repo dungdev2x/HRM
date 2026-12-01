@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { apiRequest } from '@/lib/client-api';
@@ -204,9 +205,9 @@ export function EntityForm({
           </button>
         )}
         {cancelHref && !onCancel && (
-          <a href={cancelHref} className="rounded-md border border-slate-300 bg-white px-5 py-2 text-sm text-slate-600 hover:bg-slate-50">
+          <Link href={cancelHref} className="rounded-md border border-slate-300 bg-white px-5 py-2 text-sm text-slate-600 hover:bg-slate-50">
             {t('common.cancel')}
-          </a>
+          </Link>
         )}
       </div>
     </form>

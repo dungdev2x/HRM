@@ -99,6 +99,7 @@ export function ImportWizard({ types }: { types: ImportType[] }) {
             <p className="mt-1 mb-3 text-sm font-medium text-slate-800">Tải file mẫu và điền dữ liệu</p>
             <a
               href={`/api/imports/${type}/template`}
+              download
               className="inline-flex rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
               data-tour="imports-template"
             >

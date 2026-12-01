@@ -34,7 +34,8 @@ export const DELETE = withAuth<Params>(
     const id = parseId(params.id);
     await resetRolePermissions(id);
     await writeAudit({ user, action: 'reset_permissions', entity: 'role', entityId: id, req });
-    return ok({ id }, 'Đã khôi phục quyền mặc định');
+    const { permissions } = await getRole(id);
+    return ok({ id, permissions }, 'Đã khôi phục quyền mặc định');
   },
   { module: 'roles', action: 'manage' },
 );

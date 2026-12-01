@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { SelectField } from '@/components/ui/SelectField';
 import { apiRequest } from '@/lib/client-api';
@@ -55,9 +56,9 @@ export function FeedbackForm({ departments }: { departments: { value: string; la
           >
             {copied ? 'Đã sao chép' : 'Sao chép mã'}
           </button>
-          <a href={`/engagement/feedback?code=${code}`} className="rounded-md border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50">
+          <Link href={`/engagement/feedback?code=${code}`} className="rounded-md border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50">
             Tra cứu ngay
-          </a>
+          </Link>
           <button
             type="button"
             onClick={() => {

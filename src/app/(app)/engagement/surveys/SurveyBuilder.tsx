@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { SelectField } from '@/components/ui/SelectField';
@@ -233,9 +234,9 @@ export function SurveyBuilder({ surveyId, initial, departments }: SurveyBuilderP
         <button type="submit" disabled={saving} className="rounded-md bg-brand-600 px-5 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60">
           {saving ? 'Đang lưu...' : surveyId ? 'Lưu thay đổi' : 'Lưu nháp'}
         </button>
-        <a href={surveyId ? `/engagement/surveys/${surveyId}` : '/engagement/surveys'} className="rounded-md border border-slate-300 bg-white px-5 py-2 text-sm text-slate-600 hover:bg-slate-50">
+        <Link href={surveyId ? `/engagement/surveys/${surveyId}` : '/engagement/surveys'} className="rounded-md border border-slate-300 bg-white px-5 py-2 text-sm text-slate-600 hover:bg-slate-50">
           Hủy
-        </a>
+        </Link>
       </div>
     </form>
   );

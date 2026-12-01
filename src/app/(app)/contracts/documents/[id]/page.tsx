@@ -35,10 +35,10 @@ export default async function DocumentDetailPage({ params }: { params: PageParam
             <>
               <StatusBadge value={doc.status} labels={GENERATED_DOCUMENT_STATUS_LABELS} tones={{ pending_signature: 'yellow', signed: 'green' }} />
               <PrintButton label="In / Lưu PDF" />
-              <a href={`/api/documents/${doc.id}/docx`} className={buttonClass('secondary', 'md')}>
+              <a href={`/api/documents/${doc.id}/docx`} download className={buttonClass('secondary', 'md')}>
                 ⬇ Word
               </a>
-              <a href={`/api/documents/${doc.id}/pdf`} className={buttonClass('secondary', 'md')}>
+              <a href={`/api/documents/${doc.id}/pdf`} download className={buttonClass('secondary', 'md')}>
                 ⬇ PDF
               </a>
               {manage && doc.status === 'draft' && (

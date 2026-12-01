@@ -25,12 +25,12 @@ export function ExportButtons({ endpoint, params = {}, formats = ['xlsx', 'pdf']
   return (
     <span className="inline-flex gap-1" data-tour="export-buttons">
       {formats.includes('xlsx') && (
-        <a href={buildHref(endpoint, 'xlsx', params)} className={buttonClass('secondary', 'md')} title="Tải file Excel theo bộ lọc hiện tại">
+        <a href={buildHref(endpoint, 'xlsx', params)} download className={buttonClass('secondary', 'md')} title="Tải file Excel theo bộ lọc hiện tại">
           ⬇ Excel
         </a>
       )}
       {formats.includes('pdf') && (
-        <a href={buildHref(endpoint, 'pdf', params)} className={buttonClass('secondary', 'md')} title="Tải file PDF theo bộ lọc hiện tại">
+        <a href={buildHref(endpoint, 'pdf', params)} download className={buttonClass('secondary', 'md')} title="Tải file PDF theo bộ lọc hiện tại">
           ⬇ PDF
         </a>
       )}

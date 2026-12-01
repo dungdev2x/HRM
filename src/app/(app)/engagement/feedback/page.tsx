@@ -1,4 +1,5 @@
 import { StatusBadge } from '@/components/ui/Badge';
+import { GetForm } from '@/components/navigation/GetForm';
 import { Card } from '@/components/ui/Card';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { ModalForm } from '@/components/ui/ModalForm';
@@ -40,12 +41,12 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pag
             <FeedbackForm departments={departments.map((d) => ({ value: String(d.value), label: d.label }))} />
           </Card>
           <Card title="Tra cứu phản hồi">
-            <form method="get" action="/engagement/feedback" className="flex gap-2" data-tour="feedback-lookup">
-              <input name="code" defaultValue={sp.code ?? ''} placeholder="Mã tra cứu, vd ABCD-EFGH-JKLM" className="input font-mono uppercase" />
+            <GetForm action="/engagement/feedback" className="flex gap-2" data-tour="feedback-lookup">
+              <input key={sp.code ?? ''} name="code" defaultValue={sp.code ?? ''} placeholder="Mã tra cứu, vd ABCD-EFGH-JKLM" className="input font-mono uppercase" />
               <button type="submit" className="shrink-0 rounded-md bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
                 Tra cứu
               </button>
-            </form>
+            </GetForm>
             {sp.code &&
               (lookup ? (
                 <div className="mt-4 space-y-2 text-sm">

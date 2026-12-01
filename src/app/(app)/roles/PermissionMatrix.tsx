@@ -47,13 +47,15 @@ export function PermissionMatrix({ roleId, initial, readOnly, isSystem, isSuperA
   async function resetDefaults(): Promise<void> {
     if (!window.confirm('Khôi phục quyền mặc định của vai trò này? Các thay đổi trước đó sẽ bị ghi đè.')) return;
     setSaving(true);
-    const res = await apiRequest(`/api/roles/${roleId}/permissions`, 'DELETE');
+    const res = await apiRequest<{ id: number; permissions: string[] }>(`/api/roles/${roleId}/permissions`, 'DELETE');
     setSaving(false);
     if (!res.success) {
       setMessage({ type: 'error', text: res.error });
       return;
     }
-    window.location.reload();
+    setSelected(new Set(res.data.permissions));
+    setMessage({ type: 'ok', text: 'Đã khôi phục quyền mặc định.' });
+    router.refresh();
   }
 
   return (

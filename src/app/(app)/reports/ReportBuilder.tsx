@@ -265,10 +265,10 @@ export function ReportBuilder({ datasets, initial, canShare }: ReportBuilderProp
           </div>
           {datasetKey && columns.length > 0 && (
             <span className="flex gap-1">
-              <a href={`/api/exports/${datasetKey}?${exportQs.toString()}&format=xlsx`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+              <a href={`/api/exports/${datasetKey}?${exportQs.toString()}&format=xlsx`} download className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
                 ⬇ Excel
               </a>
-              <a href={`/api/exports/${datasetKey}?${exportQs.toString()}&format=pdf`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+              <a href={`/api/exports/${datasetKey}?${exportQs.toString()}&format=pdf`} download className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
                 ⬇ PDF
               </a>
             </span>
