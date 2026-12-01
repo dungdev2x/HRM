@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CommandPalette, usePaletteShortcutLabel } from '@/components/command/CommandPalette';
 import { usePwa } from '@/components/pwa/usePwa';
+import { NotificationPopover } from '@/components/realtime/NotificationPopover';
 import { NotificationToasts } from '@/components/realtime/NotificationToasts';
 import { useNotificationStream } from '@/components/realtime/useNotificationStream';
 import { TourMenu } from '@/components/tour/TourMenu';
@@ -30,7 +31,7 @@ export interface TopbarProps {
 export function Topbar({ user, unreadCount, collapsed, navigation, onToggleSidebar }: TopbarProps) {
   const t = useT();
   const router = useRouter();
-  const { unread, toasts, dismiss } = useNotificationStream(unreadCount);
+  const { unread, setUnread, revision, toasts, dismiss } = useNotificationStream(unreadCount);
   const pwa = usePwa();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const shortcut = usePaletteShortcutLabel();
@@ -82,20 +83,7 @@ export function Topbar({ user, unreadCount, collapsed, navigation, onToggleSideb
           <ThemeModeToggle />
         </div>
         <TourMenu />
-        <Link
-          href="/notifications"
-          data-tour="topbar-bell"
-          className="relative rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-          aria-label={unread > 0 ? `Thông báo: ${unread} chưa đọc` : 'Thông báo'}
-          title="Thông báo"
-        >
-          <Icon name="bell" className="h-6 w-6" />
-          {unread > 0 && (
-            <span className="absolute top-0.5 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] leading-none font-semibold text-white ring-2 ring-white">
-              {badge}
-            </span>
-          )}
-        </Link>
+        <NotificationPopover unread={unread} setUnread={setUnread} revision={revision} />
 
         <Menu as="div" className="relative" data-tour="topbar-user">
           <MenuButton className="flex items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-slate-100 data-open:bg-slate-100">
@@ -118,9 +106,9 @@ export function Topbar({ user, unreadCount, collapsed, navigation, onToggleSideb
               <p className="truncate text-xs text-slate-500">{user.email}</p>
               <p className="mt-1 text-xs text-brand-700">{user.role_name}</p>
             </div>
-            {/* Giao dien Sang / Toi / Theo he thong + ngon ngu */}
+            {/* Ngon ngu (+ che do giao dien tren dien thoai, noi nut tren thanh tren cung bi an) */}
             <div className="border-b border-slate-100">
-              <PreferencesSwitcher />
+              <PreferencesSwitcher themeOnMobileOnly />
             </div>
             <MenuItem>
               <Link href="/profile" className="flex items-center gap-2 px-4 py-2 text-slate-700 data-focus:bg-slate-50">

@@ -185,3 +185,41 @@
   background-color: #ffffff;
   border-radius: 4px;
 }
+
+/* ======================================================================
+   THANH CUON MANH, CHI HIEN KHI HOVER (sidebar, danh sach dai)
+   - Firefox: scrollbar-width / scrollbar-color
+   - Chromium / Safari: ::-webkit-scrollbar (an nut mui ten, ray trong suot)
+   ====================================================================== */
+/* Chromium bo qua ::-webkit-scrollbar neu co scrollbar-width -> chi dung thuoc tinh chuan khi khong ho tro webkit (Firefox) */
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar-hover {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .scrollbar-hover:hover,
+  .scrollbar-hover:focus-within {
+    scrollbar-color: var(--color-slate-300) transparent;
+  }
+}
+.scrollbar-hover::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-hover::-webkit-scrollbar-button {
+  display: none;
+}
+.scrollbar-hover::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-hover::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+.scrollbar-hover:hover::-webkit-scrollbar-thumb,
+.scrollbar-hover:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--color-slate-300);
+}
+.scrollbar-hover::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-slate-400);
+}

@@ -34,6 +34,10 @@ const REFRESH_TYPES = new Set(['approval', 'success']);
 
 export interface NotificationStreamState {
   unread: number;
+  /** Cap nhat so chua doc tai cho (vd vua danh dau da doc trong popover) */
+  setUnread: (n: number | ((prev: number) => number)) => void;
+  /** Tang moi khi co thong bao moi -> popover dang mo tai lai danh sach */
+  revision: number;
   toasts: LiveNotification[];
   dismiss: (id: number) => void;
 }
@@ -46,6 +50,7 @@ export function useNotificationStream(initialUnread: number): NotificationStream
   const router = useRouter();
   const [unread, setUnread] = useState(initialUnread);
   const [toasts, setToasts] = useState<LiveNotification[]>([]);
+  const [revision, setRevision] = useState(0);
   const lastIdRef = useRef(0);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 
@@ -62,6 +67,7 @@ export function useNotificationStream(initialUnread: number): NotificationStream
     (n: LiveNotification) => {
       if (n.id <= lastIdRef.current) return;
       lastIdRef.current = n.id;
+      setRevision((r) => r + 1);
       setToasts((ts) => [n, ...ts.filter((t) => t.id !== n.id)].slice(0, MAX_TOASTS));
       timers.current.set(
         n.id,
@@ -146,5 +152,5 @@ export function useNotificationStream(initialUnread: number): NotificationStream
     };
   }, [pushToast]);
 
-  return { unread, toasts, dismiss };
+  return { unread, setUnread, revision, toasts, dismiss };
 }

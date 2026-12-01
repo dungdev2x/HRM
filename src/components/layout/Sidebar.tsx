@@ -49,7 +49,7 @@ export function Sidebar({ groups, collapsed, mobileOpen, onCloseMobile }: Sideba
             </button>
           )}
         </div>
-        <nav className={`flex-1 overflow-x-hidden overflow-y-auto py-4 ${compact ? 'lg:px-2' : ''} px-3`} onScroll={() => setTip(null)}>
+        <nav className={`scrollbar-hover flex-1 overflow-x-hidden overflow-y-auto py-4 ${compact ? 'lg:px-2' : ''} px-3`} onScroll={() => setTip(null)}>
           {groups.map((g, gi) => (
             <div key={g.title} className={gi > 0 ? 'mt-5' : ''}>
               {compact ? (

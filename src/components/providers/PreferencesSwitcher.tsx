@@ -12,8 +12,9 @@ const LOCALE_LABEL: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'Englis
 /**
  * Chon che do Sang / Toi / Theo he thong (luu localStorage) va ngon ngu (luu cookie).
  * Dat trong menu nguoi dung (hoac bat ky dau). Tu an phan admin da khoa.
+ * themeOnMobileOnly: an phan che do tren man hinh >= sm (thanh tren cung da co nut chon che do).
  */
-export function PreferencesSwitcher() {
+export function PreferencesSwitcher({ themeOnMobileOnly = false }: { themeOnMobileOnly?: boolean } = {}) {
   const router = useRouter();
   const { locale, appearance, t } = useUiPrefs();
   const [busy, setBusy] = useState(false);
@@ -28,7 +29,7 @@ export function PreferencesSwitcher() {
 
   return (
     <div className="space-y-3 px-4 py-3" data-tour="prefs-switcher">
-      <div>
+      <div className={themeOnMobileOnly ? 'sm:hidden' : undefined}>
         <p className="mb-1.5 text-xs font-medium text-slate-500">{t('prefs.theme')}</p>
         {appearance.allow_user_theme ? (
           <ThemeModeToggle labels />
