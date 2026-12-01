@@ -108,7 +108,7 @@ export function useTouchDrag<T>({ onDrop, onHover, holdMs = 350 }: TouchDragOpti
         ghost.setAttribute('aria-hidden', 'true');
         ghost.style.cssText =
           'position:fixed;left:0;top:0;z-index:70;pointer-events:none;padding:6px 10px;border-radius:8px;' +
-          'background:#1f5ad6;color:#fff;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);' +
+          'background:#4f46e5;color:#fff;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);' +
           `transform:translate(${clientX + 12}px, ${clientY + 12}px)`;
         document.body.appendChild(ghost);
         document.body.style.setProperty('touch-action', 'none');

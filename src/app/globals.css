@@ -4,12 +4,25 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-brand-50: #eef6ff;
-  --color-brand-100: #d9eaff;
-  --color-brand-500: #2f6fed;
-  --color-brand-600: #1f5ad6;
-  --color-brand-700: #1a48ad;
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  /* Thang xam trung tinh hoi lanh (thay slate mac dinh vot xanh) - de nhin, sang hon */
+  --color-slate-50: #f5f6fa;
+  --color-slate-100: #eef0f5;
+  --color-slate-200: #e3e6ee;
+  --color-slate-300: #cdd2de;
+  --color-slate-400: #9aa1b2;
+  --color-slate-500: #6b7286;
+  --color-slate-600: #4f5568;
+  --color-slate-700: #3a3f50;
+  --color-slate-800: #252a37;
+  --color-slate-900: #161a24;
+  --color-slate-950: #0c0e14;
 }
 
 @layer base {
@@ -21,7 +34,7 @@
 
 @layer components {
   .input {
-    @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm
+    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs
       placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none
       disabled:bg-slate-100 disabled:text-slate-500;
   }
@@ -29,7 +42,7 @@
     @apply mb-1 block text-sm font-medium text-slate-700;
   }
   .card {
-    @apply rounded-lg border border-slate-200 bg-white shadow-sm;
+    @apply rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgb(16_24_40/0.04),0_1px_3px_rgb(16_24_40/0.06)];
   }
   .table-base {
     @apply min-w-full divide-y divide-slate-200 text-sm;
@@ -47,19 +60,19 @@
    Root layout dat --brand-base / --brand-strong tren <html>; cac sac do con lai tu tron mau.
    ====================================================================== */
 :root {
-  --brand-base: #2f6fed;
-  --brand-strong: #1f5ad6;
+  --brand-base: #6366f1;
+  --brand-strong: #4f46e5;
   --color-brand-500: var(--brand-base);
   --color-brand-600: var(--brand-strong);
   --color-brand-50: color-mix(in srgb, var(--brand-base) 8%, #ffffff);
-  --color-brand-100: color-mix(in srgb, var(--brand-base) 17%, #ffffff);
-  --color-brand-700: color-mix(in srgb, var(--brand-strong) 82%, #000000);
+  --color-brand-100: color-mix(in srgb, var(--brand-base) 16%, #ffffff);
+  --color-brand-700: color-mix(in srgb, var(--brand-strong) 85%, #000000);
 
   /* Mau bieu do (che do sang) - thu tu co dinh, da kiem tra an toan mu mau */
   --chart-ink-primary: #191919;
   --chart-ink-secondary: #666666;
-  --chart-grid: #e7e7e7;
-  --chart-axis: #c2c2c2;
+  --chart-grid: #e3e6ee;
+  --chart-axis: #cdd2de;
   --chart-surface: #ffffff;
   --series-1: #257de0;
   --series-2: #f47230;
@@ -82,54 +95,55 @@
 .dark {
   color-scheme: dark;
 
-  --color-white: #172033;
-  --color-slate-50: #111a2b;
-  --color-slate-100: #1c2639;
-  --color-slate-200: #2a3549;
-  --color-slate-300: #3a465c;
-  --color-slate-400: #6b7a92;
-  --color-slate-500: #93a1b6;
-  --color-slate-600: #aab6c8;
-  --color-slate-700: #c7d0dd;
-  --color-slate-800: #dde3ec;
-  --color-slate-900: #eef2f7;
-  --color-slate-950: #f8fafc;
+  /* Nen than chi trung tinh (khong ngả xanh navy): nen trang -> be mat the -> vien */
+  --color-white: #151821;
+  --color-slate-50: #0c0e14;
+  --color-slate-100: #1a1e28;
+  --color-slate-200: #272c38;
+  --color-slate-300: #363c4b;
+  --color-slate-400: #6c7386;
+  --color-slate-500: #959cae;
+  --color-slate-600: #b3b9c7;
+  --color-slate-700: #cdd1dc;
+  --color-slate-800: #e1e4eb;
+  --color-slate-900: #eff1f5;
+  --color-slate-950: #f8f9fb;
 
-  --color-brand-50: color-mix(in srgb, var(--brand-base) 16%, #111a2b);
-  --color-brand-100: color-mix(in srgb, var(--brand-base) 28%, #111a2b);
-  --color-brand-700: color-mix(in srgb, var(--brand-base) 62%, #ffffff);
+  --color-brand-50: color-mix(in srgb, var(--brand-base) 14%, #151821);
+  --color-brand-100: color-mix(in srgb, var(--brand-base) 26%, #151821);
+  --color-brand-700: color-mix(in srgb, var(--brand-base) 55%, #ffffff);
 
-  --color-emerald-50: #0f2a22;
-  --color-emerald-100: #123629;
-  --color-emerald-200: #1b5140;
-  --color-emerald-300: #1f6b52;
+  --color-emerald-50: color-mix(in srgb, #10b981 12%, #151821);
+  --color-emerald-100: color-mix(in srgb, #10b981 20%, #151821);
+  --color-emerald-200: color-mix(in srgb, #10b981 32%, #151821);
+  --color-emerald-300: color-mix(in srgb, #10b981 45%, #151821);
   --color-emerald-700: #6ee7b7;
-  --color-red-50: #2e1518;
-  --color-red-100: #3d1a1e;
-  --color-red-200: #5c2328;
-  --color-red-300: #7a2d33;
+  --color-red-50: color-mix(in srgb, #ef4444 12%, #151821);
+  --color-red-100: color-mix(in srgb, #ef4444 20%, #151821);
+  --color-red-200: color-mix(in srgb, #ef4444 32%, #151821);
+  --color-red-300: color-mix(in srgb, #ef4444 45%, #151821);
   --color-red-700: #fca5a5;
-  --color-amber-50: #2c2311;
-  --color-amber-100: #3a2d12;
-  --color-amber-200: #5a4416;
-  --color-amber-300: #77591a;
+  --color-amber-50: color-mix(in srgb, #f59e0b 12%, #151821);
+  --color-amber-100: color-mix(in srgb, #f59e0b 20%, #151821);
+  --color-amber-200: color-mix(in srgb, #f59e0b 32%, #151821);
+  --color-amber-300: color-mix(in srgb, #f59e0b 45%, #151821);
   --color-amber-700: #fcd34d;
   --color-amber-800: #fde68a;
-  --color-blue-50: #14233f;
-  --color-blue-200: #1f3a6b;
+  --color-blue-50: color-mix(in srgb, #3b82f6 12%, #151821);
+  --color-blue-200: color-mix(in srgb, #3b82f6 32%, #151821);
   --color-blue-700: #93c5fd;
-  --color-violet-50: #221b40;
-  --color-violet-200: #362a6b;
+  --color-violet-50: color-mix(in srgb, #8b5cf6 12%, #151821);
+  --color-violet-200: color-mix(in srgb, #8b5cf6 32%, #151821);
   --color-violet-700: #c4b5fd;
-  --color-orange-50: #2e1c10;
-  --color-orange-200: #5a3415;
+  --color-orange-50: color-mix(in srgb, #f97316 12%, #151821);
+  --color-orange-200: color-mix(in srgb, #f97316 32%, #151821);
   --color-orange-700: #fdba74;
 
   --chart-ink-primary: #efefef;
   --chart-ink-secondary: #9c9c9c;
-  --chart-grid: #2c3547;
-  --chart-axis: #4a5568;
-  --chart-surface: #172033;
+  --chart-grid: #272c38;
+  --chart-axis: #454b5b;
+  --chart-surface: #151821;
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
@@ -149,17 +163,19 @@
 
 /* Nen toi co chu dich (tooltip, lop phu modal/tour) giu toi o ca hai che do */
 .dark .bg-slate-900 {
-  background-color: #020617;
+  background-color: #05060a;
 }
 .dark .bg-slate-900\/40 {
-  background-color: rgb(2 6 23 / 0.6);
+  background-color: rgb(5 6 10 / 0.6);
 }
 .dark .bg-slate-900\/55 {
-  background-color: rgb(2 6 23 / 0.7);
+  background-color: rgb(5 6 10 / 0.7);
 }
 
 /* Bong do nhe hon va vien ro hon tren nen toi */
-.dark .card,
+.dark .card {
+  box-shadow: none;
+}
 .dark .shadow-sm {
   --tw-shadow-color: rgb(0 0 0 / 0.4);
 }

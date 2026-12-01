@@ -16,7 +16,7 @@ export function renderAppIcon(size: number, maskable = false): ImageResponse {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'linear-gradient(135deg, #2f6fed 0%, #1a48ad 100%)',
+          background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
           borderRadius: radius,
           color: '#ffffff',
           fontSize,

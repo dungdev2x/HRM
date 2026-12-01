@@ -21,7 +21,7 @@ function permissionInserts(): string[] {
 const APPEARANCE: [string, string, string, string, string][] = [
   ['appearance.default_theme', 'system', 'string', 'Chế độ giao diện mặc định', 'light | dark | system (theo cài đặt của thiết bị)'],
   ['appearance.allow_user_theme', 'true', 'boolean', 'Cho phép người dùng tự chọn chế độ giao diện', null as unknown as string],
-  ['appearance.brand_color', 'blue', 'string', 'Màu chủ đạo', 'blue | indigo | emerald | violet | rose | orange'],
+  ['appearance.brand_color', 'indigo', 'string', 'Màu chủ đạo', 'indigo | blue | teal | emerald | violet | rose | orange'],
   ['appearance.default_locale', 'vi', 'string', 'Ngôn ngữ mặc định', 'vi | en'],
   ['appearance.allow_user_locale', 'true', 'boolean', 'Cho phép người dùng tự chọn ngôn ngữ', null as unknown as string],
   ['appearance.app_name', 'HRM System', 'string', 'Tên ứng dụng hiển thị', null as unknown as string],

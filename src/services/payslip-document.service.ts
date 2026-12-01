@@ -52,7 +52,7 @@ function itemTable(title: string, items: PayslipItem[], total?: number): Content
   return {
     table: { widths: ['*', 'auto'], body },
     layout: {
-      fillColor: (row: number) => (row === 0 ? '#1f5ad6' : null),
+      fillColor: (row: number) => (row === 0 ? '#4f46e5' : null),
       hLineColor: () => '#e2e8f0',
       vLineColor: () => '#e2e8f0',
       hLineWidth: () => 0.5,
@@ -105,7 +105,7 @@ export async function buildPayslipPdf(payslipId: number): Promise<{ buffer: Buff
     [{ text: 'Thu nhập tính thuế' }, { text: money(p.taxable_income), alignment: 'right' }],
   ];
   const lineLayout = {
-    fillColor: (row: number) => (row === 0 ? '#1f5ad6' : null),
+    fillColor: (row: number) => (row === 0 ? '#4f46e5' : null),
     hLineColor: () => '#e2e8f0',
     vLineColor: () => '#e2e8f0',
     hLineWidth: () => 0.5,
@@ -158,8 +158,8 @@ export async function buildPayslipPdf(payslipId: number): Promise<{ buffer: Buff
         widths: ['*', 'auto'],
         body: [
           [
-            { text: 'THỰC LĨNH', bold: true, fontSize: 12, color: '#1a48ad' },
-            { text: money(p.net_salary), bold: true, fontSize: 14, color: '#1a48ad', alignment: 'right' },
+            { text: 'THỰC LĨNH', bold: true, fontSize: 12, color: '#4338ca' },
+            { text: money(p.net_salary), bold: true, fontSize: 14, color: '#4338ca', alignment: 'right' },
           ],
           [{ text: `Bằng chữ: ${numberToVietnameseWords(Number(p.net_salary))}`, italics: true, colSpan: 2 }, {}],
         ],

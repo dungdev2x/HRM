@@ -120,7 +120,7 @@ export async function buildTablePdf(opts: TablePdfOptions): Promise<Buffer> {
         body,
       },
       layout: {
-        fillColor: (rowIndex: number) => (rowIndex === 0 ? '#1f5ad6' : rowIndex % 2 === 0 ? '#f5f7fb' : null),
+        fillColor: (rowIndex: number) => (rowIndex === 0 ? '#4f46e5' : rowIndex % 2 === 0 ? '#f5f7fb' : null),
         hLineColor: () => '#dddddd',
         vLineColor: () => '#dddddd',
         hLineWidth: () => 0.5,
