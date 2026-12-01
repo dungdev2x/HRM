@@ -1,0 +1,53 @@
+{
+  "name": "hrm-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "He thong quan ly nhan su (HRM) - Next.js + TypeScript + MySQL",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --conditions=react-server --test \"tests/**/*.test.ts\"",
+    "db:migrate": "tsx database/migrate.ts up",
+    "db:rollback": "tsx database/migrate.ts down",
+    "db:status": "tsx database/migrate.ts status",
+    "db:fresh": "tsx database/migrate.ts fresh",
+    "db:make": "tsx database/migrate.ts make",
+    "db:seed": "tsx database/seed.ts"
+  },
+  "dependencies": {
+    "@headlessui/react": "^2.2.10",
+    "bcryptjs": "^3.0.2",
+    "docx": "^9.16.2",
+    "exceljs": "^4.4.0",
+    "jose": "^6.2.18",
+    "mysql2": "^3.25.0",
+    "next": "^16.4.6",
+    "nodemailer": "^10.6.2",
+    "pdfmake": "^0.3.15",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pdfmake": "^0.3.5",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
+    "dotenv": "^17.0.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+.env
+*.tsbuildinfo
+next-env.d.ts
+public/uploads
+
+# File sinh ra khi chay (phieu luong PDF...)
+storage/
