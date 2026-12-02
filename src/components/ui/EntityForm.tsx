@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { apiRequest } from '@/lib/client-api';
 import type { SelectOption } from '@/types';
 import { useT } from '@/components/providers/UiPrefsProvider';
+import { DatePicker } from './DatePicker';
 import { SelectField } from './SelectField';
 
 export type FieldType =
@@ -273,6 +274,21 @@ function FieldInput({ field, value, onChange }: { field: FormFieldConfig; value:
   }
   if (field.type === 'file') {
     return <FileInput field={field} value={value} onChange={onChange} />;
+  }
+  if (field.type === 'date' || field.type === 'month') {
+    return (
+      <DatePicker
+        id={common.id}
+        mode={field.type}
+        value={value}
+        onChange={onChange}
+        disabled={field.disabled}
+        placeholder={field.placeholder}
+        min={field.min !== undefined ? String(field.min) : undefined}
+        max={field.max !== undefined ? String(field.max) : undefined}
+        clearable={!field.required}
+      />
+    );
   }
   if (field.type === 'select') {
     return (

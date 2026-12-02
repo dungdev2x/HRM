@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { SelectField } from '@/components/ui/SelectField';
@@ -235,7 +236,7 @@ export function ProfileRequestForm({ current, dependents }: ProfileRequestFormPr
               </div>
               <div>
                 <label className="label">Ngày sinh</label>
-                <input type="date" className="input" value={d.date_of_birth ?? ''} onChange={(e) => setDep(i, { date_of_birth: e.target.value || null })} />
+                <DatePicker value={d.date_of_birth ?? ''} onChange={(v) => setDep(i, { date_of_birth: v || null })} max={new Date().toISOString().slice(0, 10)} />
               </div>
               <div>
                 <label className="label">Số CCCD / định danh</label>
@@ -247,7 +248,7 @@ export function ProfileRequestForm({ current, dependents }: ProfileRequestFormPr
               </div>
               <div>
                 <label className="label">Giảm trừ từ ngày</label>
-                <input type="date" className="input" value={d.deduction_from ?? ''} onChange={(e) => setDep(i, { deduction_from: e.target.value || null })} />
+                <DatePicker value={d.deduction_from ?? ''} onChange={(v) => setDep(i, { deduction_from: v || null })} />
               </div>
               <div className="flex items-end">
                 <button type="button" onClick={() => setNewDeps((l) => l.filter((_, idx) => idx !== i))} className="text-sm text-red-600 hover:underline">
