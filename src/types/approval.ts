@@ -1,3 +1,4 @@
+import type { ApprovalFacts, ApprovalMode, EscalationAction, RouteEntry, WorkflowGraph } from '@/lib/approval-graph/types';
 import type { DateString, DateTimeString, Timestamps } from './common';
 
 /** Cac loai don di qua luong phe duyet */
@@ -25,24 +26,27 @@ export const APPROVAL_REQUEST_TYPE_LABELS: Record<ApprovalRequestType, string> =
   probation_review: 'Đánh giá thử việc',
 };
 
-export const APPROVER_TYPES = ['direct_manager', 'department_head', 'role', 'specific_user'] as const;
+export const APPROVER_TYPES = ['direct_manager', 'department_head', 'role', 'position', 'specific_user'] as const;
 export type ApproverType = (typeof APPROVER_TYPES)[number];
 export const APPROVER_TYPE_LABELS: Record<ApproverType, string> = {
   direct_manager: 'Quản lý trực tiếp',
   department_head: 'Trưởng phòng ban',
   role: 'Theo vai trò',
+  position: 'Theo chức vụ',
   specific_user: 'Người dùng cụ thể',
 };
 
 export const APPROVAL_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
 export type ApprovalRequestStatus = (typeof APPROVAL_REQUEST_STATUSES)[number];
 
-export const APPROVAL_ACTIONS = ['approved', 'rejected', 'skipped'] as const;
+/** 'escalated' = nhat ky xu ly qua han SLA (khong phai quyet dinh) */
+export const APPROVAL_ACTIONS = ['approved', 'rejected', 'skipped', 'escalated'] as const;
 export type ApprovalActionType = (typeof APPROVAL_ACTIONS)[number];
 export const APPROVAL_ACTION_LABELS: Record<ApprovalActionType, string> = {
   approved: 'Đã duyệt',
   rejected: 'Từ chối',
   skipped: 'Bỏ qua',
+  escalated: 'Quá hạn xử lý',
 };
 
 /** Ban ghi bang approval_workflows */
@@ -58,6 +62,8 @@ export interface ApprovalWorkflow extends Timestamps {
   is_active: boolean;
   /** Uu tien khi nhieu luong cung khop (lon hon = uu tien) */
   priority: number;
+  /** So do luong duyet (nut + canh); NULL = luong tuyen tinh cu (dung approval_workflow_steps) */
+  graph: WorkflowGraph | null;
 }
 
 /** Ban ghi bang approval_workflow_steps */
@@ -71,6 +77,12 @@ export interface ApprovalWorkflowStep {
   user_id: number | null;
   /** Bo qua buoc khi nguoi duyet chinh la nguoi gui don hoac khong xac dinh duoc nguoi duyet */
   allow_self_skip: boolean;
+  /** Cac cot bo sung tu migration 050 (ban phan chieu tu so do) */
+  node_id?: string | null;
+  position_id?: number | null;
+  approval_mode?: ApprovalMode;
+  sla_hours?: number | null;
+  escalation_action?: EscalationAction;
 }
 
 export interface ApprovalWorkflowStepWithNames extends ApprovalWorkflowStep {
@@ -90,6 +102,12 @@ export interface ApprovalStepSnapshot {
   role_code: string | null;
   user_id: number | null;
   allow_self_skip: boolean;
+  /** Tu so do (migration 050); don cu khong co -> mac dinh 'any', khong SLA */
+  node_id?: string | null;
+  position_id?: number | null;
+  approval_mode?: ApprovalMode;
+  sla_hours?: number | null;
+  escalation_action?: EscalationAction;
 }
 
 /** Ban ghi bang approval_requests (1 don = 1 tien trinh duyet) */
@@ -106,6 +124,13 @@ export interface ApprovalRequestRecord {
   requester_employee_id: number;
   submitted_at: DateTimeString;
   completed_at: DateTimeString | null;
+  /** Duong di thuc te qua so do (migration 050); NULL voi don cu */
+  route_snapshot?: RouteEntry[] | null;
+  /** Du lieu don dung de xet dieu kien luc gui */
+  facts_snapshot?: ApprovalFacts | null;
+  step_started_at?: DateTimeString | null;
+  sla_due_at?: DateTimeString | null;
+  escalated_at?: DateTimeString | null;
 }
 
 /** Ban ghi bang approval_actions */
@@ -153,11 +178,19 @@ export interface ApprovalTrailStep {
   on_behalf_of_name: string | null;
   comment: string | null;
   acted_at: DateTimeString | null;
+  /** Che do duyet cua buoc ('all' = tat ca nguoi duyet phai dong y) */
+  approval_mode?: ApprovalMode;
+  /** Ten nhung nguoi da dong y o buoc (huu ich voi che do 'all') */
+  approved_names?: string[];
+  /** Nhat ky qua han SLA o buoc nay */
+  escalation_notes?: string[];
 }
 
 export interface ApprovalTrail {
   request: ApprovalRequestRecord | null;
   steps: ApprovalTrailStep[];
+  /** Duong di qua so do (bat dau -> dieu kien -> ... -> ket thuc) */
+  route?: RouteEntry[];
 }
 
 /** Tom tat tien trinh de hien trong danh sach */
@@ -166,6 +199,10 @@ export interface ApprovalProgress {
   current_step: number;
   total_steps: number;
   step_name: string | null;
+  /** Che do 'all': so nguoi da duyet / tong so nguoi duyet cua buoc hien tai */
+  approved_count?: number;
+  approver_count?: number;
+  approval_mode?: ApprovalMode;
 }
 
 /** 1 dong trong Hop duyet */

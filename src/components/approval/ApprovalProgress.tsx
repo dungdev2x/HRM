@@ -12,6 +12,11 @@ export function ApprovalProgress({ progress }: { progress: Progress | undefined 
         Bước {progress.current_step}/{progress.total_steps}
       </span>
       {progress.step_name && <span className="text-slate-500">chờ {progress.step_name}</span>}
+      {progress.approval_mode === 'all' && progress.approver_count ? (
+        <span className="text-slate-400">
+          {progress.approved_count ?? 0}/{progress.approver_count} người đã duyệt
+        </span>
+      ) : null}
     </span>
   );
 }

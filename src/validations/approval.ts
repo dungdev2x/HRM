@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { bool, optionalId, optionalMoney, optionalString, requiredDate, requiredId, requiredString } from '@/lib/validation';
+import { MAX_GRAPH_NODES, NODE_TYPES } from '@/lib/approval-graph/types';
 import { APPROVAL_REQUEST_TYPES, APPROVER_TYPES } from '@/types/approval';
 
 export const workflowStepSchema = z
@@ -14,6 +15,37 @@ export const workflowStepSchema = z
   .refine((s) => s.approver_type !== 'specific_user' || !!s.user_id, { message: 'Vui lòng chọn người duyệt', path: ['user_id'] });
 export type WorkflowStepInput = z.infer<typeof workflowStepSchema>;
 
+/**
+ * So do luong duyet gui tu trinh thiet ke. Zod chi kiem tra CAU TRUC; tinh hop le nghiep vu
+ * (1 nut Bat dau, khong chu trinh, du nhanh Co/Khong...) do validateGraph() kiem tra trong service.
+ */
+export const workflowGraphSchema = z.object({
+  version: z.coerce.number().int().optional(),
+  nodes: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(40),
+        type: z.enum(NODE_TYPES),
+        x: z.coerce.number().finite(),
+        y: z.coerce.number().finite(),
+        data: z.record(z.string(), z.unknown()),
+      }),
+    )
+    .min(1, 'Sơ đồ chưa có nút nào')
+    .max(MAX_GRAPH_NODES, `Sơ đồ tối đa ${MAX_GRAPH_NODES} nút`),
+  edges: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(60),
+        source: z.string().min(1),
+        target: z.string().min(1),
+        branch: z.enum(['yes', 'no']).nullable().optional(),
+      }),
+    )
+    .max(MAX_GRAPH_NODES * 2),
+});
+export type WorkflowGraphInput = z.infer<typeof workflowGraphSchema>;
+
 export const workflowSchema = z.object({
   request_type: z.enum(APPROVAL_REQUEST_TYPES, { error: 'Loại đơn không hợp lệ' }),
   name: requiredString('Tên luồng duyệt', 150),
@@ -22,8 +54,11 @@ export const workflowSchema = z.object({
   condition_min_amount: optionalMoney(),
   is_active: bool(),
   priority: z.coerce.number().int().min(0).max(1000).default(0),
-  steps: z.array(workflowStepSchema).min(1, 'Luồng duyệt cần ít nhất 1 bước').max(10, 'Tối đa 10 bước'),
-});
+  /** Luong dang so do (trinh thiet ke moi) */
+  graph: workflowGraphSchema.optional(),
+  /** Luong tuyen tinh (tuong thich API cu): duoc chuyen thanh so do tuong duong khi khong gui graph */
+  steps: z.array(workflowStepSchema).min(1, 'Luồng duyệt cần ít nhất 1 bước').max(10, 'Tối đa 10 bước').optional(),
+}).refine((w) => !!w.graph || !!w.steps, { message: 'Luồng duyệt cần sơ đồ hoặc danh sách bước', path: ['graph'] });
 export type WorkflowInput = z.infer<typeof workflowSchema>;
 
 export const delegationSchema = z

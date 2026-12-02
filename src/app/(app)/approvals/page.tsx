@@ -73,7 +73,15 @@ export default async function ApprovalsInboxPage({ searchParams }: { searchParam
           <InboxTable items={items} decidableTypes={INBOX_DECIDABLE_TYPES} />
         </Card>
 
-        <Card flush title={canManage ? 'Ủy quyền duyệt (toàn hệ thống)' : 'Ủy quyền duyệt của tôi'}>
+        <Card
+          flush
+          title={canManage ? 'Ủy quyền duyệt (toàn hệ thống)' : 'Ủy quyền duyệt của tôi'}
+          actions={
+            <LinkButton href="/approvals/delegations" variant="ghost" size="sm">
+              Quản lý ủy quyền & lịch sử duyệt thay →
+            </LinkButton>
+          }
+        >
           <div data-tour="approvals-delegations">
             <DataTable
               rows={delegations}

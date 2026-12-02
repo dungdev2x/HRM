@@ -4,7 +4,19 @@ import { createDelegation, listDelegations } from '@/services/approval-workflow.
 import { delegationSchema } from '@/validations/approval';
 
 /** Uy quyen duyet: moi nguoi tu uy quyen duyet cua minh; quan tri (approvals:manage) xem/tao cho moi nguoi */
-export const GET = withAuth(async ({ user }) => ok(await listDelegations(user)), { module: 'approvals' });
+export const GET = withAuth(
+  async ({ req, user }) => {
+    const sp = req.nextUrl.searchParams;
+    const status = sp.get('status');
+    return ok(
+      await listDelegations(user, {
+        scope: sp.get('scope') === 'mine' ? 'mine' : 'all',
+        status: status === 'active' || status === 'upcoming' || status === 'ended' ? status : undefined,
+      }),
+    );
+  },
+  { module: 'approvals' },
+);
 
 export const POST = withAuth(
   async ({ req, user }) => {

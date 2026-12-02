@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui/Card';
 import { formatDateTime } from '@/lib/format';
+import { BRANCH_LABELS, type RouteEntry } from '@/lib/approval-graph/types';
 import type { ApprovalTrail, ApprovalTrailStep, TrailStepStatus } from '@/types/approval';
 
 const STATUS_STYLE: Record<TrailStepStatus, { dot: string; label: string; text: string }> = {
@@ -21,10 +22,21 @@ function StepRow({ step, last }: { step: ApprovalTrailStep; last: boolean }) {
         <p className="font-medium text-slate-800">
           Bước {step.step_order}: {step.name} <span className={`ml-1 text-xs font-normal ${st.text}`}>· {st.label}</span>
         </p>
+        {step.approval_mode === 'all' && (
+          <p className="text-xs text-slate-500">
+            Tất cả người duyệt phải đồng ý
+            {step.approved_names && step.approved_names.length > 0 && <> · đã duyệt: {step.approved_names.join(', ')}</>}
+          </p>
+        )}
         {step.acted_by_name ? (
           <p className="text-xs text-slate-500">
             {step.acted_by_name}
-            {step.on_behalf_of_name && <> (thay {step.on_behalf_of_name})</>}
+            {step.on_behalf_of_name && (
+              <>
+                {' '}
+                <span className="rounded bg-violet-50 px-1 text-violet-700">Duyệt thay</span> {step.on_behalf_of_name}
+              </>
+            )}
             {step.acted_at && <> · {formatDateTime(step.acted_at)}</>}
           </p>
         ) : (
@@ -32,8 +44,38 @@ function StepRow({ step, last }: { step: ApprovalTrailStep; last: boolean }) {
           step.status !== 'skipped' && <p className="text-xs text-slate-500">Người duyệt: {step.approver_names.join(', ')}</p>
         )}
         {step.comment && <p className="mt-1 rounded bg-slate-50 px-2 py-1 text-xs text-slate-600">{step.comment}</p>}
+        {step.escalation_notes?.map((n, i) => (
+          <p key={i} className="mt-1 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">
+            {n}
+          </p>
+        ))}
       </div>
     </li>
+  );
+}
+
+/** Duong di qua so do: Bat dau → Quan ly truc tiep → [So ngay nghi > 3? Co] → Giam doc → Ket thuc */
+function RouteSummary({ route }: { route: RouteEntry[] }) {
+  if (!route.some((r) => r.type === 'condition')) return null;
+  return (
+    <div className="mb-4 rounded-lg bg-slate-50 px-3 py-2">
+      <p className="mb-1 text-xs font-medium text-slate-600">Đường duyệt theo điều kiện</p>
+      <ol className="flex flex-wrap items-center gap-1 text-xs">
+        {route.map((r, i) => (
+          <li key={`${r.node_id}-${i}`} className="flex items-center gap-1">
+            {i > 0 && <span className="text-slate-300">→</span>}
+            {r.type === 'condition' ? (
+              <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800" title={r.detail}>
+                {r.detail ?? r.name}?{' '}
+                <span className={`font-semibold ${r.result === 'yes' ? 'text-emerald-700' : 'text-red-700'}`}>{BRANCH_LABELS[r.result ?? 'no']}</span>
+              </span>
+            ) : (
+              <span className={r.type === 'approval' ? 'rounded bg-white px-1.5 py-0.5 font-medium text-slate-700 ring-1 ring-slate-200' : 'text-slate-500'}>{r.name}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -47,6 +89,7 @@ export function ApprovalTimeline({ trail, title = 'Tiến trình duyệt' }: { t
         ) : (
           <>
             {trail.request?.workflow_name && <p className="mb-3 text-xs text-slate-500">Luồng: {trail.request.workflow_name}</p>}
+            {trail.route && <RouteSummary route={trail.route} />}
             <ol>
               {trail.steps.map((s, i) => (
                 <StepRow key={s.step_order} step={s} last={i === trail.steps.length - 1} />

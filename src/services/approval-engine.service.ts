@@ -4,7 +4,19 @@ import { ConflictError, ForbiddenError, NotFoundError } from '@/lib/errors';
 import { todayString } from '@/lib/format';
 import { notifyEmployee, notifyUser } from '@/lib/notify';
 import { can, type Module } from '@/lib/permissions';
+import { findField } from '@/lib/approval-graph/fields';
+import {
+  delegatesOf,
+  isApprovalStepComplete,
+  linearStepsToGraph,
+  parseGraph,
+  resolveActingApprover,
+  resolvePath,
+  type DelegationLike,
+} from '@/lib/approval-graph/graph';
+import type { ApprovalNode, RouteEntry, WorkflowGraph } from '@/lib/approval-graph/types';
 import type { SessionUser } from '@/types';
+import { loadApprovalFacts } from './approval-facts.service';
 import {
   APPROVAL_REQUEST_TYPE_LABELS,
   type ApprovalAttributes,
@@ -42,9 +54,14 @@ import {
  *   // 4. Hien thi: getApprovalTrail(type, id) (dong thoi gian), getApprovalProgressMap(type, ids) (cot tien trinh),
  *   //    getDecidableRequestIds(user, type, ids) (an/hien nut Duyet), canUserDecide(user, type, id).
  *
- * Luong duyet chon theo loai don + dieu kien (so ngay / so tien); cac buoc duoc chup lai (snapshot)
- * luc gui don nen sua luong khong anh huong don dang chay.
+ * Luong duyet chon theo loai don + dieu kien (so ngay / so tien); moi luong la 1 SO DO (migration 050):
+ *   Bat dau -> buoc duyet / dieu kien (re nhanh Co/Khong) -> ... -> Ket thuc.
+ * Khi gui don: nap du lieu don (approval-facts.service) -> di so do, xet dieu kien -> duong di thuc te.
+ * Duong di (cac buoc duyet) duoc chup lai (steps_snapshot + route_snapshot) nen sua luong khong anh huong
+ * don dang chay, va nguoi dung thay ngay "Bước 2/3 · chờ Giám đốc".
  * Nguoi duyet o moi buoc duoc xac dinh luc buoc do bat dau va luu vao approval_request_approvers.
+ * Buoc che do 'all': chi chuyen buoc khi moi nguoi duyet deu dong y. Tu choi o bat ky dau -> ket thuc.
+ * Qua han SLA: xem approval-escalation.service.ts (processApprovalEscalations).
  */
 
 /** Module phan quyen tuong ung tung loai don (dung cho quyen "duyet thay" cua quan tri) */
@@ -108,11 +125,11 @@ export async function selectWorkflow(
   type: ApprovalRequestType,
   attrs: ApprovalAttributes,
   conn: Queryable = getPool(),
-): Promise<{ workflow: ApprovalWorkflow; steps: ApprovalWorkflowStep[] } | null> {
+): Promise<{ workflow: ApprovalWorkflow; steps: ApprovalWorkflowStep[]; graph: WorkflowGraph } | null> {
   const workflows = await query<ApprovalWorkflow>(
     `SELECT w.* FROM approval_workflows w
      WHERE w.request_type = ? AND w.is_active = 1
-       AND EXISTS (SELECT 1 FROM approval_workflow_steps s WHERE s.workflow_id = w.id)`,
+       AND (w.graph IS NOT NULL OR EXISTS (SELECT 1 FROM approval_workflow_steps s WHERE s.workflow_id = w.id))`,
     [type],
     conn,
   );
@@ -135,7 +152,9 @@ export async function selectWorkflow(
     [workflow.id],
     conn,
   );
-  return { workflow, steps };
+  // Luong chua co so do (tao bang phien ban cu) -> so do tuyen tinh tuong duong
+  const graph = parseGraph(workflow.graph) ?? linearStepsToGraph(steps);
+  return { workflow, steps, graph };
 }
 
 async function usersOfEmployee(employeeId: number, conn: Queryable): Promise<number[]> {
@@ -191,6 +210,18 @@ export async function resolveStepApprovers(
         );
       }
       break;
+    case 'position':
+      if (step.position_id) {
+        ids = (
+          await query<{ id: number }>(
+            `SELECT u.id FROM users u JOIN employees e ON e.id = u.employee_id
+             WHERE e.position_id = ? AND u.is_active = 1 AND e.status IN ('probation','active','on_leave') ORDER BY u.id`,
+            [step.position_id],
+            conn,
+          )
+        ).map((r) => r.id);
+      }
+      break;
     case 'specific_user':
       if (step.user_id) {
         ids = (await query<{ id: number }>('SELECT id FROM users WHERE id = ? AND is_active = 1', [step.user_id], conn)).map((r) => r.id);
@@ -216,7 +247,14 @@ async function fallbackApprovers(requesterEmployeeId: number, conn: Queryable): 
 
 function normalize(row: ApprovalRequestRecord & { steps_snapshot: ApprovalStepSnapshot[] | string }): ApprovalRequestRecord {
   const snapshot = typeof row.steps_snapshot === 'string' ? (JSON.parse(row.steps_snapshot) as ApprovalStepSnapshot[]) : row.steps_snapshot;
-  return { ...row, steps_snapshot: snapshot ?? [] };
+  const rawRoute = row.route_snapshot as unknown;
+  const route = typeof rawRoute === 'string' ? (JSON.parse(rawRoute) as RouteEntry[]) : (rawRoute as RouteEntry[] | null | undefined);
+  return { ...row, steps_snapshot: snapshot ?? [], route_snapshot: route ?? null };
+}
+
+/** Buoc dang cho cua tien trinh (tu ban chup) */
+export function currentStepOf(ar: ApprovalRequestRecord): ApprovalStepSnapshot | undefined {
+  return ar.steps_snapshot.find((s) => s.step_order === ar.current_step);
 }
 
 export async function getApprovalRequest(
@@ -234,12 +272,48 @@ export async function getApprovalRequest(
 }
 
 async function stepApprovers(approvalRequestId: number, stepOrder: number, conn: Queryable): Promise<number[]> {
-  const rows = await query<{ user_id: number }>(
-    'SELECT user_id FROM approval_request_approvers WHERE approval_request_id = ? AND step_order = ?',
+  return (await stepApproverRows(approvalRequestId, stepOrder, conn)).map((r) => r.user_id);
+}
+
+export interface StepApproverRow {
+  user_id: number;
+  added_by_escalation: boolean;
+}
+
+export async function stepApproverRows(approvalRequestId: number, stepOrder: number, conn: Queryable = getPool()): Promise<StepApproverRow[]> {
+  return query<StepApproverRow>(
+    'SELECT user_id, added_by_escalation FROM approval_request_approvers WHERE approval_request_id = ? AND step_order = ?',
     [approvalRequestId, stepOrder],
     conn,
   );
-  return rows.map((r) => r.user_id);
+}
+
+/** Nguoi duyet (goc) da dong y o buoc (che do 'all' can biet ai con chua duyet) */
+export async function approvedApprovers(approvalRequestId: number, stepOrder: number, conn: Queryable = getPool()): Promise<number[]> {
+  const rows = await query<{ approver_user_id: number }>(
+    `SELECT DISTINCT approver_user_id FROM approval_actions
+     WHERE approval_request_id = ? AND step_order = ? AND action = 'approved' AND approver_user_id IS NOT NULL`,
+    [approvalRequestId, stepOrder],
+    conn,
+  );
+  return rows.map((r) => r.approver_user_id);
+}
+
+/** Uy quyen dang hieu luc hom nay co lien quan toi cac user (la nguoi uy quyen hoac nguoi duoc uy quyen) */
+export async function effectiveDelegations(userIds: number[], conn: Queryable = getPool()): Promise<DelegationLike[]> {
+  if (userIds.length === 0) return [];
+  const today = todayString();
+  const marks = userIds.map(() => '?').join(',');
+  const rows = await query<Omit<DelegationLike, 'request_types'> & { request_types: string[] | string | null }>(
+    `SELECT from_user_id, to_user_id, start_date, end_date, request_types, is_active FROM approval_delegations
+     WHERE is_active = 1 AND start_date <= ? AND end_date >= ? AND (from_user_id IN (${marks}) OR to_user_id IN (${marks}))`,
+    [today, today, ...userIds, ...userIds],
+    conn,
+  );
+  return rows.map((r) => ({
+    ...r,
+    request_types: typeof r.request_types === 'string' ? (JSON.parse(r.request_types) as string[]) : r.request_types,
+  }));
 }
 
 /** Cac user da uy quyen duyet cho `userId` (dang hieu luc hom nay, dung loai don) */
@@ -299,7 +373,16 @@ async function activateFrom(ar: ApprovalRequestRecord, fromStep: number, conn: Q
       approvers.flatMap((u) => [ar.id, order, u]),
       conn,
     );
-    await execute('UPDATE approval_requests SET current_step = ? WHERE id = ?', [order, ar.id], conn);
+    // Moc SLA cua buoc: chi dat khi buoc co thoi han va co hanh dong xu ly qua han
+    const sla = step.sla_hours && step.escalation_action && step.escalation_action !== 'none' ? Number(step.sla_hours) : null;
+    await execute(
+      `UPDATE approval_requests
+       SET current_step = ?, step_started_at = NOW(), escalated_at = NULL,
+           sla_due_at = ${sla ? 'DATE_ADD(NOW(), INTERVAL ? HOUR)' : 'NULL'}
+       WHERE id = ?`,
+      sla ? [order, sla, ar.id] : [order, ar.id],
+      conn,
+    );
     return { step_order: order, approvers };
   }
   return null;
@@ -309,13 +392,13 @@ async function requesterName(employeeId: number, conn: Queryable): Promise<strin
   return String((await queryScalar<string>('SELECT full_name FROM employees WHERE id = ?', [employeeId], conn)) ?? '');
 }
 
-async function notifyApprovers(
+export async function notifyApprovers(
   approvers: number[],
   type: ApprovalRequestType,
   requestId: number,
   employeeId: number,
   stepName: string,
-  conn: Queryable,
+  conn: Queryable = getPool(),
 ): Promise<void> {
   const name = await requesterName(employeeId, conn);
   for (const userId of approvers) {
@@ -329,6 +412,26 @@ async function notifyApprovers(
       },
       conn,
     );
+  }
+  // Nguoi dang duoc uy quyen duyet thay cung nhan thong bao
+  const delegates = delegatesOf(approvers, await effectiveDelegations(approvers, conn), type, todayString());
+  const notified = new Set(approvers);
+  for (const [fromUserId, toUsers] of delegates) {
+    const fromName = String((await queryScalar<string>('SELECT full_name FROM users WHERE id = ?', [fromUserId], conn)) ?? '');
+    for (const userId of toUsers) {
+      if (notified.has(userId)) continue;
+      notified.add(userId);
+      await notifyUser(
+        userId,
+        {
+          title: `${APPROVAL_REQUEST_TYPE_LABELS[type]} cần bạn duyệt thay`,
+          message: `${name} · ${stepName} · ủy quyền từ ${fromName}`,
+          link: approvalLink(type, requestId),
+          type: 'approval',
+        },
+        conn,
+      );
+    }
   }
 }
 
@@ -358,16 +461,30 @@ export async function startApproval(
   if (existing) return progressResult(existing);
 
   const selected = await selectWorkflow(type, attrs, conn);
-  let snapshot: ApprovalStepSnapshot[] = selected
-    ? selected.steps.map((s) => ({
+  const facts = await loadApprovalFacts(type, requestId, requesterEmployeeId, attrs, conn);
+  let snapshot: ApprovalStepSnapshot[] = [
+    { step_order: 1, name: 'Quản lý trực tiếp', approver_type: 'direct_manager', role_code: null, user_id: null, allow_self_skip: true },
+  ];
+  let route: RouteEntry[] | null = null;
+  if (selected) {
+    // Di so do theo du lieu don -> danh sach buoc duyet phai qua
+    const path = resolvePath(selected.graph, facts, (key) => findField(type, key));
+    if (!path.error && path.steps.length > 0) {
+      snapshot = path.steps.map(nodeToSnapshot);
+      route = path.route;
+    } else if (selected.steps.length > 0) {
+      // So do hong (khong xay ra neu luu qua trinh thiet ke) -> dung ban phan chieu tuyen tinh
+      snapshot = selected.steps.map((s) => ({
         step_order: s.step_order,
         name: s.name,
         approver_type: s.approver_type,
         role_code: s.role_code,
         user_id: s.user_id,
+        position_id: s.position_id ?? null,
         allow_self_skip: Boolean(s.allow_self_skip),
-      }))
-    : [{ step_order: 1, name: 'Quản lý trực tiếp', approver_type: 'direct_manager', role_code: null, user_id: null, allow_self_skip: true }];
+      }));
+    }
+  }
   // Danh so lai lien tuc 1..n
   snapshot = snapshot.sort((a, b) => a.step_order - b.step_order).map((s, i) => ({ ...s, step_order: i + 1 }));
 
@@ -382,6 +499,8 @@ export async function startApproval(
       current_step: 1,
       total_steps: snapshot.length,
       requester_employee_id: requesterEmployeeId,
+      route_snapshot: route ? JSON.stringify(route) : null,
+      facts_snapshot: JSON.stringify(facts),
     },
     conn,
   );
@@ -404,6 +523,24 @@ export async function startApproval(
     await notifyApprovers(activation.approvers, type, requestId, requesterEmployeeId, step?.name ?? '', conn);
   }
   return progressResult(ar);
+}
+
+/** Nut buoc duyet trong so do -> ban chup buoc luu kem don */
+function nodeToSnapshot(node: ApprovalNode, index: number): ApprovalStepSnapshot {
+  const d = node.data;
+  return {
+    step_order: index + 1,
+    name: d.name,
+    approver_type: d.approver_type,
+    role_code: d.approver_type === 'role' ? d.role_code : null,
+    user_id: d.approver_type === 'specific_user' ? d.user_id : null,
+    position_id: d.approver_type === 'position' ? d.position_id : null,
+    allow_self_skip: d.allow_self_skip,
+    node_id: node.id,
+    approval_mode: d.approval_mode,
+    sla_hours: d.sla_hours,
+    escalation_action: d.escalation_action,
+  };
 }
 
 function progressResult(ar: ApprovalRequestRecord): ApprovalDecisionResult {
@@ -480,18 +617,37 @@ interface Authority {
   approverUserId: number;
   viaDelegation: boolean;
   viaOverride: boolean;
+  /** Tu dong duyet do qua han SLA (khong co nguoi bam) */
+  viaSystem: boolean;
+}
+
+/**
+ * Tac nhan he thong dung khi tu dong duyet buoc qua han: mang id cua nguoi duyet goc (de ham nghiep vu
+ * ghi approver_id hop le) va vai tro admin (qua kiem tra quyen). Danh dau bang WeakSet nen khong the gia mao
+ * tu request HTTP (doi tuong phien dang nhap khong bao gio nam trong tap nay).
+ */
+const SYSTEM_ACTORS = new WeakSet<SessionUser>();
+
+export function createSystemApprover(onBehalfOfUserId: number, label = 'Hệ thống (tự động duyệt quá hạn)'): SessionUser {
+  const actor: SessionUser = { id: onBehalfOfUserId, email: '', full_name: label, role: 'admin', role_name: label, employee_id: null };
+  SYSTEM_ACTORS.add(actor);
+  return actor;
 }
 
 async function resolveAuthority(user: SessionUser, ar: ApprovalRequestRecord, conn: Queryable): Promise<Authority | null> {
   if (ar.status !== 'pending') return null;
+  if (SYSTEM_ACTORS.has(user)) return { approverUserId: user.id, viaDelegation: false, viaOverride: false, viaSystem: true };
   if (user.employee_id === ar.requester_employee_id && user.role !== 'admin') return null;
   const approvers = await stepApprovers(ar.id, ar.current_step, conn);
-  if (approvers.includes(user.id)) return { approverUserId: user.id, viaDelegation: false, viaOverride: false };
-  const delegators = await delegatorsFor(user.id, ar.request_type, conn);
-  const from = approvers.find((a) => delegators.has(a));
-  if (from) return { approverUserId: from, viaDelegation: true, viaOverride: false };
+  // Che do 'all': nguoi da dong y roi thi khong con quyen o buoc nay
+  const approved = await approvedApprovers(ar.id, ar.current_step, conn);
+  const mode = currentStepOf(ar)?.approval_mode ?? 'any';
+  const pending = mode === 'all' ? approvers.filter((a) => !approved.includes(a)) : approvers;
+  const acting = resolveActingApprover(user.id, pending, await effectiveDelegations([user.id], conn), ar.request_type, todayString());
+  if (acting !== null) return { approverUserId: acting, viaDelegation: acting !== user.id, viaOverride: false, viaSystem: false };
+  if (approved.includes(user.id)) return null;
   if (user.role === 'admin' || can(user.role, APPROVAL_MODULE_OF[ar.request_type], 'manage')) {
-    return { approverUserId: user.id, viaDelegation: false, viaOverride: true };
+    return { approverUserId: user.id, viaDelegation: false, viaOverride: true, viaSystem: false };
   }
   return null;
 }
@@ -525,16 +681,20 @@ export async function decideApproval(
   const authority = await resolveAuthority(user, ar, conn);
   if (!authority) throw new ForbiddenError('Bạn không phải người duyệt ở bước hiện tại của đơn này');
 
-  const note =
-    (authority.viaOverride && !(await stepApprovers(ar.id, ar.current_step, conn)).includes(user.id) ? '[Duyệt thay bằng quyền quản trị] ' : '') +
-    (comment ?? '');
+  const step = currentStepOf(ar);
+  const prefix = authority.viaSystem
+    ? `[Tự động duyệt do quá hạn ${step?.sla_hours ?? ''} giờ] `
+    : authority.viaOverride
+      ? '[Duyệt thay bằng quyền quản trị] '
+      : '';
+  const note = prefix + (comment ?? '');
   await insertRow(
     'approval_actions',
     {
       approval_request_id: ar.id,
       step_order: ar.current_step,
       approver_user_id: authority.approverUserId,
-      acted_by_user_id: user.id,
+      acted_by_user_id: authority.viaSystem ? null : user.id,
       action: decision,
       comment: note.trim() ? note.trim().slice(0, 500) : null,
     },
@@ -544,6 +704,20 @@ export async function decideApproval(
   if (decision === 'rejected') {
     await execute("UPDATE approval_requests SET status = 'rejected', completed_at = NOW() WHERE id = ?", [ar.id], conn);
     return { final: true, status: 'rejected', current_step: ar.current_step, total_steps: ar.total_steps, next_step_name: null };
+  }
+
+  // Che do 'all': chua du moi nguoi dong y -> giu nguyen buoc (quan tri / he thong duyet thay thi hoan tat ngay)
+  if (!authority.viaOverride && !authority.viaSystem && step?.approval_mode === 'all') {
+    const rows = await stepApproverRows(ar.id, ar.current_step, conn);
+    const complete = isApprovalStepComplete(
+      'all',
+      rows.filter((r) => !r.added_by_escalation).map((r) => r.user_id),
+      await approvedApprovers(ar.id, ar.current_step, conn),
+      rows.filter((r) => r.added_by_escalation).map((r) => r.user_id),
+    );
+    if (!complete) {
+      return { final: false, status: 'pending', current_step: ar.current_step, total_steps: ar.total_steps, next_step_name: step.name };
+    }
   }
 
   const next = ar.current_step < ar.total_steps ? await activateFrom(ar, ar.current_step + 1, conn) : null;
@@ -613,13 +787,44 @@ export async function getApprovalProgressMap(type: ApprovalRequestType, ids: num
     `SELECT * FROM approval_requests WHERE request_type = ? AND request_id IN (${ids.map(() => '?').join(',')})`,
     [type, ...ids],
   );
-  for (const raw of rows) {
-    const ar = normalize(raw);
+  const records = rows.map(normalize);
+  // Buoc che do 'all' dang cho: dem so nguoi da duyet / tong so nguoi duyet goc
+  const allMode = records.filter((ar) => ar.status === 'pending' && currentStepOf(ar)?.approval_mode === 'all');
+  const counts = new Map<number, { approvers: number; approved: number }>();
+  if (allMode.length) {
+    const marks = allMode.map(() => '?').join(',');
+    const ids = allMode.map((ar) => ar.id);
+    const [approverRows, approvedRows] = await Promise.all([
+      query<{ id: number; n: number }>(
+        `SELECT ap.approval_request_id AS id, COUNT(*) AS n FROM approval_request_approvers ap
+         JOIN approval_requests ar ON ar.id = ap.approval_request_id AND ap.step_order = ar.current_step
+         WHERE ap.added_by_escalation = 0 AND ar.id IN (${marks}) GROUP BY ap.approval_request_id`,
+        ids,
+      ),
+      query<{ id: number; n: number }>(
+        `SELECT a.approval_request_id AS id, COUNT(DISTINCT a.approver_user_id) AS n FROM approval_actions a
+         JOIN approval_requests ar ON ar.id = a.approval_request_id AND a.step_order = ar.current_step
+         WHERE a.action = 'approved' AND ar.id IN (${marks}) GROUP BY a.approval_request_id`,
+        ids,
+      ),
+    ]);
+    for (const ar of allMode) {
+      counts.set(ar.id, {
+        approvers: Number(approverRows.find((r) => r.id === ar.id)?.n ?? 0),
+        approved: Number(approvedRows.find((r) => r.id === ar.id)?.n ?? 0),
+      });
+    }
+  }
+  for (const ar of records) {
+    const step = currentStepOf(ar);
+    const c = counts.get(ar.id);
     map.set(ar.request_id, {
       status: ar.status,
       current_step: ar.current_step,
       total_steps: ar.total_steps,
-      step_name: ar.steps_snapshot.find((s) => s.step_order === ar.current_step)?.name ?? null,
+      step_name: step?.name ?? null,
+      approval_mode: step?.approval_mode ?? 'any',
+      ...(c ? { approver_count: c.approvers, approved_count: c.approved } : {}),
     });
   }
   return map;
@@ -632,7 +837,7 @@ export async function getApprovalTrail(type: ApprovalRequestType, requestId: num
   const [actions, approvers] = await Promise.all([
     query<{
       step_order: number;
-      action: 'approved' | 'rejected' | 'skipped';
+      action: 'approved' | 'rejected' | 'skipped' | 'escalated';
       comment: string | null;
       acted_at: string;
       approver_user_id: number | null;
@@ -657,25 +862,41 @@ export async function getApprovalTrail(type: ApprovalRequestType, requestId: num
   const steps: ApprovalTrailStep[] = ar.steps_snapshot
     .sort((a, b) => a.step_order - b.step_order)
     .map((s) => {
-      const act = [...actions].reverse().find((a) => a.step_order === s.step_order);
+      const stepActions = actions.filter((a) => a.step_order === s.step_order);
+      const decisions = stepActions.filter((a) => a.action !== 'escalated');
+      const approvals = decisions.filter((a) => a.action === 'approved');
+      const rejected = decisions.find((a) => a.action === 'rejected');
+      const skipped = decisions.find((a) => a.action === 'skipped');
+      const passed = s.step_order < ar.current_step || (s.step_order === ar.current_step && ar.status === 'approved');
+      // Hanh dong tieu bieu cua buoc: tu choi > nguoi duyet cuoi cung > bo qua
+      const act = rejected ?? (approvals.length ? approvals[approvals.length - 1] : skipped);
       let status: ApprovalTrailStep['status'];
-      if (act) status = act.action;
+      if (rejected) status = 'rejected';
+      else if (skipped && approvals.length === 0) status = 'skipped';
+      else if (approvals.length && passed) status = 'approved';
       else if (ar.status === 'pending' && s.step_order === ar.current_step) status = 'current';
       else if (ar.status === 'cancelled' && s.step_order >= ar.current_step) status = 'cancelled';
+      else if (approvals.length) status = 'approved';
       else status = 'waiting';
+      const actorName = (a: (typeof actions)[number]): string => a.acted_by_name ?? 'Hệ thống';
       return {
         step_order: s.step_order,
         name: s.name,
         status,
         approver_names: approvers.filter((a) => a.step_order === s.step_order).map((a) => a.full_name),
-        acted_by_name: act?.acted_by_name ?? null,
+        acted_by_name: act ? actorName(act) : null,
         on_behalf_of_name:
-          act && act.approver_user_id && act.acted_by_user_id && act.approver_user_id !== act.acted_by_user_id ? act.approver_name : null,
+          act && act.approver_user_id && act.approver_user_id !== act.acted_by_user_id ? act.approver_name : null,
         comment: act?.comment ?? null,
         acted_at: act?.acted_at ?? null,
+        approval_mode: s.approval_mode ?? 'any',
+        approved_names: approvals.map((a) =>
+          a.approver_user_id && a.approver_user_id !== a.acted_by_user_id ? `${actorName(a)} (thay ${a.approver_name ?? ''})` : actorName(a),
+        ),
+        escalation_notes: stepActions.filter((a) => a.action === 'escalated').map((a) => a.comment ?? 'Quá hạn xử lý'),
       };
     });
-  return { request: ar, steps };
+  return { request: ar, steps, route: ar.route_snapshot ?? undefined };
 }
 
 // ------------------------------------------------------------------
@@ -750,6 +971,11 @@ export async function getPendingForUser(user: SessionUser, filter: InboxFilter =
      JOIN approval_request_approvers ap ON ap.approval_request_id = ar.id AND ap.step_order = ar.current_step
      JOIN users u ON u.id = ap.user_id
      WHERE ar.status = 'pending' AND ap.user_id IN (${approverIds.map(() => '?').join(',')})
+       AND NOT EXISTS (
+         SELECT 1 FROM approval_actions aa
+         WHERE aa.approval_request_id = ar.id AND aa.step_order = ar.current_step
+           AND aa.action = 'approved' AND aa.approver_user_id = ap.user_id
+       )
      ORDER BY ar.submitted_at ASC`,
     approverIds,
   );
@@ -820,4 +1046,78 @@ export async function getPendingForUser(user: SessionUser, filter: InboxFilter =
 /** So don dang cho nguoi dung duyet (cho badge / dashboard) */
 export async function countPendingForUser(user: SessionUser): Promise<number> {
   return (await getPendingForUser(user)).length;
+}
+
+// ------------------------------------------------------------------
+// Qua han SLA (duoc goi tu approval-escalation.service.ts)
+// ------------------------------------------------------------------
+
+/** Tien trinh dang cho co buoc hien tai da qua han va chua duoc xu ly qua han */
+export async function listOverdueApprovals(limit = 200): Promise<ApprovalRequestRecord[]> {
+  const rows = await query<ApprovalRequestRecord & { steps_snapshot: ApprovalStepSnapshot[] | string }>(
+    `SELECT * FROM approval_requests
+     WHERE status = 'pending' AND sla_due_at IS NOT NULL AND sla_due_at <= NOW() AND escalated_at IS NULL
+     ORDER BY sla_due_at LIMIT ?`,
+    [limit],
+  );
+  return rows.map(normalize);
+}
+
+/**
+ * "Nhan" viec xu ly qua han cho buoc hien tai (chong xu ly trung khi tac vu chay chong nhau):
+ * chi 1 lan cap nhat thanh cong khi buoc van la buoc do va chua duoc danh dau.
+ */
+export async function claimEscalation(ar: ApprovalRequestRecord, conn: Queryable = getPool()): Promise<boolean> {
+  const res = await execute(
+    `UPDATE approval_requests SET escalated_at = NOW()
+     WHERE id = ? AND status = 'pending' AND current_step = ? AND escalated_at IS NULL`,
+    [ar.id, ar.current_step],
+    conn,
+  );
+  return res.affectedRows === 1;
+}
+
+/** Ghi nhat ky qua han vao dong thoi gian duyet */
+export async function logEscalation(ar: ApprovalRequestRecord, comment: string, conn: Queryable = getPool()): Promise<void> {
+  await insertRow(
+    'approval_actions',
+    { approval_request_id: ar.id, step_order: ar.current_step, approver_user_id: null, acted_by_user_id: null, action: 'escalated', comment: comment.slice(0, 500) },
+    conn,
+  );
+}
+
+/** Nguoi duyet goc cua buoc hien tai chua dong y (doi tuong can nhac / chuyen cap tren) */
+export async function pendingApproversOf(ar: ApprovalRequestRecord, conn: Queryable = getPool()): Promise<number[]> {
+  const [rows, approved] = await Promise.all([stepApproverRows(ar.id, ar.current_step, conn), approvedApprovers(ar.id, ar.current_step, conn)]);
+  return rows.filter((r) => !approved.includes(r.user_id)).map((r) => r.user_id);
+}
+
+/**
+ * Chuyen cap tren: them quan ly truc tiep cua nhung nguoi duyet chua xu ly vao danh sach nguoi duyet buoc hien tai
+ * (danh dau added_by_escalation). Tra ve danh sach user moi duoc them (rong neu khong tim thay cap tren).
+ */
+export async function addEscalationApprovers(ar: ApprovalRequestRecord, conn: Queryable = getPool()): Promise<{ id: number; full_name: string }[]> {
+  const pending = await pendingApproversOf(ar, conn);
+  if (pending.length === 0) return [];
+  const existing = await stepApprovers(ar.id, ar.current_step, conn);
+  const own = await usersOfEmployee(ar.requester_employee_id, conn);
+  const managers = await query<{ id: number; full_name: string }>(
+    `SELECT DISTINCT mu.id, mu.full_name
+     FROM users u
+     JOIN employees e ON e.id = u.employee_id
+     JOIN users mu ON mu.employee_id = e.manager_id AND mu.is_active = 1
+     WHERE u.id IN (${pending.map(() => '?').join(',')})`,
+    pending,
+    conn,
+  );
+  const added = managers.filter((m) => !existing.includes(m.id) && !own.includes(m.id));
+  if (added.length) {
+    await execute(
+      `INSERT INTO approval_request_approvers (approval_request_id, step_order, user_id, added_by_escalation)
+       VALUES ${added.map(() => '(?, ?, ?, 1)').join(', ')}`,
+      added.flatMap((m) => [ar.id, ar.current_step, m.id]),
+      conn,
+    );
+  }
+  return added;
 }

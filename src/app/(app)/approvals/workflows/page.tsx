@@ -6,30 +6,42 @@ import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatNumber } from '@/lib/format';
+import { describeCondition } from '@/lib/approval-graph/conditions';
+import { findField } from '@/lib/approval-graph/fields';
+import { approvalNodesInOrder } from '@/lib/approval-graph/graph';
+import { APPROVAL_MODE_LABELS, type ConditionNode } from '@/lib/approval-graph/types';
+import { loadOptionCatalog } from '@/services/approval-facts.service';
 import { listWorkflows } from '@/services/approval-workflow.service';
 import { APPROVAL_REQUEST_TYPE_LABELS, APPROVAL_REQUEST_TYPES, APPROVER_TYPE_LABELS, type ApprovalWorkflowStepWithNames } from '@/types/approval';
 
 export const metadata = { title: 'Luồng phê duyệt' };
 
-function approverText(s: ApprovalWorkflowStepWithNames): string {
+function approverText(s: ApprovalWorkflowStepWithNames | undefined): string {
+  if (!s) return '';
   if (s.approver_type === 'role') return `${APPROVER_TYPE_LABELS.role}: ${s.role_name ?? s.role_code ?? '?'}`;
   if (s.approver_type === 'specific_user') return s.user_name ?? 'Người dùng đã xóa';
+  if (s.approver_type === 'position') return `${APPROVER_TYPE_LABELS.position}: ${s.user_name ?? '?'}`;
   return APPROVER_TYPE_LABELS[s.approver_type];
 }
 
 export default async function WorkflowsPage() {
   await requirePageAccess('approvals', 'manage');
-  const workflows = await listWorkflows();
+  const [workflows, catalog] = await Promise.all([listWorkflows(), loadOptionCatalog()]);
 
   return (
     <>
       <PageHeader
         title="Luồng phê duyệt"
-        description="Cấu hình các bước duyệt cho từng loại đơn. Thay đổi chỉ áp dụng cho đơn gửi sau đó; đơn đang chờ vẫn theo các bước cũ."
+        description="Thiết kế sơ đồ duyệt cho từng loại đơn: các bước duyệt, điều kiện rẽ nhánh theo dữ liệu đơn, thời hạn xử lý. Thay đổi chỉ áp dụng cho đơn gửi sau đó."
         actions={
-          <span data-tour="workflows-create">
-            <LinkButton href="/approvals/workflows/new">+ Thêm luồng duyệt</LinkButton>
-          </span>
+          <>
+            <LinkButton href="/approvals/delegations" variant="secondary">
+              Ủy quyền duyệt
+            </LinkButton>
+            <span data-tour="workflows-create">
+              <LinkButton href="/approvals/workflows/new">+ Thêm luồng duyệt</LinkButton>
+            </span>
+          </>
         }
       />
       <div className="grid gap-6 lg:grid-cols-2" data-tour="workflows-list">
@@ -56,7 +68,7 @@ export default async function WorkflowsPage() {
                         <span className="ml-auto flex gap-1">
                           <ActionMenu
                             items={[
-                              { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/approvals/workflows/${w.id}` },
+                              { kind: 'link', label: 'Mở trình thiết kế', icon: 'edit', href: `/approvals/workflows/${w.id}` },
                               { kind: 'separator' },
                               {
                                 kind: 'delete',
@@ -68,16 +80,25 @@ export default async function WorkflowsPage() {
                           />
                         </span>
                       </div>
+                      {w.description && <p className="mt-1 text-xs text-slate-500">{w.description}</p>}
                       <ol className="mt-2 flex flex-wrap items-center gap-1 text-xs text-slate-600">
-                        {w.steps.map((s, i) => (
-                          <li key={s.id} className="flex items-center gap-1">
+                        {approvalNodesInOrder(w.graph ?? { version: 1, nodes: [], edges: [] }).map((n, i) => (
+                          <li key={n.id} className="flex items-center gap-1">
                             {i > 0 && <span className="text-slate-300">→</span>}
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5" title={approverText(s)}>
-                              {s.step_order}. {s.name}
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5" title={approverText(w.steps.find((s) => s.node_id === n.id))}>
+                              {n.data.name}
+                              {n.data.approval_mode === 'all' && <span className="text-slate-400"> · {APPROVAL_MODE_LABELS.all.toLowerCase()}</span>}
+                              {n.data.sla_hours ? <span className="text-slate-400"> · {n.data.sla_hours}h</span> : null}
                             </span>
                           </li>
                         ))}
                       </ol>
+                      {(w.graph?.nodes.filter((n): n is ConditionNode => n.type === 'condition') ?? []).map((c) => (
+                        <p key={c.id} className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-800">
+                          <span className="rounded bg-amber-50 px-1.5 py-0.5 font-medium">Điều kiện</span>
+                          <span className="pt-0.5">{describeCondition(c.data, (k) => findField(w.request_type, k), catalog)}</span>
+                        </p>
+                      ))}
                     </li>
                   ))}
                 </ul>
