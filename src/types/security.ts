@@ -98,3 +98,23 @@ export const EMAIL_STATUS_LABELS: Record<EmailStatus, string> = {
   failed: 'Lỗi',
   skipped: 'Chưa gửi (thiếu SMTP)',
 };
+
+/** Mau badge trang thai email */
+export const EMAIL_STATUS_TONES_DEFAULT: Record<EmailStatus, 'yellow' | 'green' | 'red' | 'orange'> = {
+  pending: 'yellow',
+  sent: 'green',
+  failed: 'red',
+  skipped: 'orange',
+};
+
+/** Loai email (cot category cua email_outbox) */
+export const EMAIL_CATEGORY_LABELS: Record<string, string> = {
+  general: 'Chung',
+  notification: 'Thông báo',
+  password_reset: 'Đặt lại mật khẩu',
+  payslip: 'Phiếu lương',
+};
+
+export function emailCategoryLabel(category: string): string {
+  return EMAIL_CATEGORY_LABELS[category] ?? category;
+}

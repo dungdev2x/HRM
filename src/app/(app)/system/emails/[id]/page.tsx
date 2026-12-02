@@ -8,7 +8,7 @@ import { formatDateTime } from '@/lib/format';
 import { findOr404, type PageParams } from '@/lib/page';
 import { can } from '@/lib/permissions';
 import { getEmail } from '@/services/email-outbox.service';
-import { EMAIL_STATUS_LABELS } from '@/types/security';
+import { EMAIL_STATUS_LABELS, EMAIL_STATUS_TONES_DEFAULT, emailCategoryLabel } from '@/types/security';
 
 export const metadata = { title: 'Chi tiết email' };
 
@@ -35,8 +35,8 @@ export default async function EmailDetailPage({ params }: { params: PageParams }
             columns={2}
             items={[
               { label: 'Người nhận', value: email.to_name ? `${email.to_name} <${email.to_email}>` : email.to_email, full: true },
-              { label: 'Loại', value: email.category },
-              { label: 'Trạng thái', value: <StatusBadge value={email.status} labels={EMAIL_STATUS_LABELS} /> },
+              { label: 'Loại', value: emailCategoryLabel(email.category) },
+              { label: 'Trạng thái', value: <StatusBadge value={email.status} labels={EMAIL_STATUS_LABELS} tones={EMAIL_STATUS_TONES_DEFAULT} /> },
               { label: 'Tạo lúc', value: formatDateTime(email.created_at) },
               { label: 'Gửi lúc', value: formatDateTime(email.sent_at) },
               { label: 'Số lần thử', value: email.attempts },
@@ -46,8 +46,13 @@ export default async function EmailDetailPage({ params }: { params: PageParams }
           />
         </Card>
         <Card title="Nội dung" className="xl:col-span-2" flush>
-          {/* sandbox rong: khong chay script trong noi dung email */}
-          <iframe title="Nội dung email" sandbox="" srcDoc={email.html} className="h-[560px] w-full rounded-b-lg bg-white" />
+          {/* Khong chay script trong noi dung email; lien ket trong email mo o tab moi (khong dieu huong ben trong khung xem truoc) */}
+          <iframe
+            title="Nội dung email"
+            sandbox="allow-popups allow-popups-to-escape-sandbox"
+            srcDoc={`<base target="_blank">${email.html ?? ''}`}
+            className="h-[560px] w-full rounded-b-lg bg-white"
+          />
         </Card>
       </div>
     </>

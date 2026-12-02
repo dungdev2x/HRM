@@ -13,11 +13,11 @@ import { spNumber, type PageSearchParams } from '@/lib/page';
 import { can } from '@/lib/permissions';
 import { emailCategories, listEmails } from '@/services/email-outbox.service';
 import { toOptions } from '@/types';
-import { EMAIL_STATUS_LABELS, type EmailStatus } from '@/types/security';
+import { EMAIL_STATUS_LABELS, emailCategoryLabel, type EmailStatus } from '@/types/security';
 
 export const metadata = { title: 'Email hệ thống' };
 
-const STATUS_TONES: Record<EmailStatus, 'yellow' | 'green' | 'red' | 'gray'> = { pending: 'yellow', sent: 'green', failed: 'red', skipped: 'gray' };
+const STATUS_TONES: Record<EmailStatus, 'yellow' | 'green' | 'red' | 'gray' | 'orange'> = { pending: 'yellow', sent: 'green', failed: 'red', skipped: 'orange' };
 
 export default async function EmailsPage({ searchParams }: { searchParams: PageSearchParams }) {
   const user = await requirePageAccess('system');
@@ -59,7 +59,7 @@ export default async function EmailsPage({ searchParams }: { searchParams: PageS
           fields={[
             { name: 'search', label: 'Tìm kiếm', type: 'search', placeholder: 'Người nhận, tiêu đề' },
             { name: 'status', label: 'Trạng thái', type: 'select', options: toOptions(EMAIL_STATUS_LABELS) },
-            { name: 'category', label: 'Loại', type: 'select', options: categories.map((c) => ({ value: c, label: c })) },
+            { name: 'category', label: 'Loại', type: 'select', options: categories.map((c) => ({ value: c, label: emailCategoryLabel(c) })) },
           ]}
         />
         <div data-tour="emails-table">
@@ -79,7 +79,7 @@ export default async function EmailsPage({ searchParams }: { searchParams: PageS
                 ),
               },
               { key: 'to_email', header: 'Người nhận', render: (r) => (r.to_name ? `${r.to_name} <${r.to_email}>` : r.to_email) },
-              { key: 'category', header: 'Loại', render: (r) => <Badge tone="blue">{r.category}</Badge> },
+              { key: 'category', header: 'Loại', render: (r) => <Badge tone="blue">{emailCategoryLabel(r.category)}</Badge> },
               { key: 'status', header: 'Trạng thái', render: (r) => <StatusBadge value={r.status} labels={EMAIL_STATUS_LABELS} tones={STATUS_TONES} /> },
               { key: 'sent_at', header: 'Gửi lúc', render: (r) => formatDateTime(r.sent_at) },
             ]}

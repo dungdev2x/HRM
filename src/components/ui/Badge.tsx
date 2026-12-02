@@ -71,6 +71,34 @@ const DEFAULT_STATUS_TONES: Record<string, BadgeTone> = {
   high: 'orange',
   normal: 'blue',
   low: 'gray',
+  // --- tac vu / email / nhap du lieu ---
+  success: 'green',
+  sent: 'green',
+  running: 'blue',
+  skipped: 'orange',
+  partial: 'orange',
+  // --- cong viec / checklist ---
+  todo: 'gray',
+  review: 'yellow',
+  done: 'green',
+  not_started: 'gray',
+  // --- danh gia / thu viec ---
+  self_assessed: 'blue',
+  manager_reviewed: 'purple',
+  pending_manager: 'yellow',
+  pending_hr: 'orange',
+  // --- van ban / ky dien tu ---
+  pending_signature: 'yellow',
+  signed: 'green',
+  // --- dao tao / gan ket / doi qua ---
+  registered: 'blue',
+  attending: 'purple',
+  new: 'blue',
+  in_review: 'yellow',
+  resolved: 'green',
+  nominating: 'blue',
+  voting: 'purple',
+  delivered: 'green',
 };
 
 export interface StatusBadgeProps<K extends string> {
