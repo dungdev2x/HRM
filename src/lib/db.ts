@@ -59,6 +59,12 @@ export function getPool(): Pool {
       bigNumberStrings: false,
       typeCast,
     });
+    // CSDL tren cloud (TiDB) mac dinh mui gio UTC: dat mui gio phien trung voi gio ung dung (VN)
+    // de CURRENT_TIMESTAMP / NOW() khop voi gia tri ung dung ghi vao
+    const tz = process.env.DB_TIMEZONE ?? '+07:00';
+    globalThis.__hrmPool.pool.on('connection', (conn) => {
+      conn.query('SET time_zone = ?', [tz]);
+    });
   }
   return globalThis.__hrmPool;
 }

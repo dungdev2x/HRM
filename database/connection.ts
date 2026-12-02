@@ -37,7 +37,7 @@ export async function createConnection(): Promise<Connection> {
   );
   await bootstrap.end();
 
-  return mysql.createConnection({
+  const conn = await mysql.createConnection({
     host: config.host,
     port: config.port,
     user: config.user,
@@ -48,4 +48,7 @@ export async function createConnection(): Promise<Connection> {
     dateStrings: true,
     decimalNumbers: true,
   });
+  // Dong bo mui gio phien voi ung dung (TiDB cloud mac dinh UTC)
+  await conn.query('SET time_zone = ?', [config.timezone]);
+  return conn;
 }
