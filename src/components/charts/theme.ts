@@ -37,11 +37,13 @@ export function formatCompact(v: number): string {
 }
 
 /** Chia truc "dep": tra ve gia tri tran va cac moc (khoang 4 moc) */
-export function niceScale(max: number, targetTicks = 4): { max: number; ticks: number[] } {
+export function niceScale(max: number, targetTicks = 4, integer = false): { max: number; ticks: number[] } {
   if (max <= 0) return { max: 1, ticks: [0, 1] };
   const rough = max / targetTicks;
   const pow = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= rough) ?? 10 * pow;
+  const found = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= rough && (!integer || Number.isInteger(s))) ?? 10 * pow;
+  // Du lieu dem (so nguoi, so don): buoc chia toi thieu 1, khong hien 0,3 / 0,5 nguoi
+  const step = integer ? Math.max(1, Math.round(found)) : found;
   const niceMax = Math.ceil(max / step) * step;
   const ticks: number[] = [];
   for (let t = 0; t <= niceMax + step / 2; t += step) ticks.push(Math.round(t * 1e6) / 1e6);

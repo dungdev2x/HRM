@@ -19,7 +19,7 @@ const QUICK_LINKS: { href: string; label: string; icon: IconName; color: string 
 /** Khoi "Của tôi": thong ke ca nhan cua nguoi dang nhap */
 export function PersonalKpis({ s }: { s: PersonalStats }) {
   return (
-    <KpiGrid cols={3}>
+    <KpiGrid cols={6}>
       <Kpi icon="clock" label="Công tháng này" value={formatNumber(s.month_work_days)} hint="ngày công" href="/attendance" />
       <Kpi
         icon="bell"
@@ -71,26 +71,50 @@ export function LeaveBalanceCard({ s }: { s: PersonalStats }) {
       {s.leave_balances.length === 0 ? (
         <p className="text-sm text-slate-400">Chưa được cấp quỹ phép năm nay</p>
       ) : (
-        <ul className="space-y-4">
-          {s.leave_balances.slice(0, 4).map((b) => {
-            const entitled = Number(b.entitled) || 0;
-            const remaining = Number(b.remaining) || 0;
-            const usedPct = entitled > 0 ? Math.min(100, Math.max(0, ((entitled - remaining) / entitled) * 100)) : 0;
+        <>
+          {(() => {
+            const entitled = s.leave_balances.reduce((t, b) => t + (Number(b.entitled) || 0), 0);
+            const remaining = s.leave_balances.reduce((t, b) => t + (Number(b.remaining) || 0), 0);
+            const used = Math.max(0, entitled - remaining);
             return (
-              <li key={b.leave_type_name}>
-                <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="truncate font-medium text-slate-700">{b.leave_type_name}</span>
-                  <span className="shrink-0 text-slate-500 tabular-nums">
-                    <strong className="text-slate-900">{formatNumber(remaining)}</strong> / {formatNumber(entitled)} ngày
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100" title={`Đã dùng ${Math.round(usedPct)}%`}>
-                  <div className="h-full rounded-full bg-brand-500" style={{ width: `${100 - usedPct}%` }} />
-                </div>
-              </li>
+              <div className="mb-5 grid grid-cols-3 divide-x divide-slate-100 rounded-lg bg-slate-50 py-3 text-center">
+                {[
+                  ['Được hưởng', entitled, 'text-slate-900'],
+                  ['Đã dùng', used, 'text-amber-600'],
+                  ['Còn lại', remaining, 'text-brand-700'],
+                ].map(([label, value, tone]) => (
+                  <div key={String(label)}>
+                    <p className={`text-xl font-semibold tabular-nums ${tone}`}>{formatNumber(Number(value))}</p>
+                    <p className="text-xs text-slate-500">{label}</p>
+                  </div>
+                ))}
+              </div>
             );
-          })}
-        </ul>
+          })()}
+          <ul className="space-y-4">
+            {s.leave_balances.slice(0, 4).map((b) => {
+              const entitled = Number(b.entitled) || 0;
+              const remaining = Number(b.remaining) || 0;
+              const usedPct = entitled > 0 ? Math.min(100, Math.max(0, ((entitled - remaining) / entitled) * 100)) : 0;
+              return (
+                <li key={b.leave_type_name}>
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="truncate font-medium text-slate-700">{b.leave_type_name}</span>
+                    <span className="shrink-0 text-slate-500 tabular-nums">
+                      <strong className="text-slate-900">{formatNumber(remaining)}</strong> / {formatNumber(entitled)} ngày
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100" title={`Đã dùng ${Math.round(usedPct)}%`}>
+                    <div className="h-full rounded-full bg-brand-500" style={{ width: `${100 - usedPct}%` }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <Link href="/leave/balances/explain" className="mt-4 inline-block text-xs font-medium text-brand-700 hover:underline">
+            Xem cách tính quỹ phép →
+          </Link>
+        </>
       )}
     </Card>
   );
@@ -141,7 +165,7 @@ export function GrowthCard({ s }: { s: PersonalStats }) {
 /** Loi tat dang o bieu tuong */
 export function QuickActions() {
   return (
-    <Card title="Truy cập nhanh">
+    <Card title="Truy cập nhanh" className="h-full">
       <div className="grid grid-cols-3 gap-2">
         {QUICK_LINKS.map((q) => (
           <Link
@@ -173,12 +197,13 @@ export function AnnouncementsCard({ items, title, seeAll, empty }: { items: Anno
           {seeAll}
         </Link>
       }
+      className="h-full"
     >
       {items.length === 0 ? (
         <p className="text-sm text-slate-400">{empty}</p>
       ) : (
         <ul className="-my-1 space-y-1">
-          {items.map((a) => {
+          {items.slice(0, 4).map((a) => {
             const urgent = a.priority === 'urgent' || a.priority === 'high';
             return (
               <li key={a.id}>
@@ -211,7 +236,7 @@ const MONTH_SHORT = ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th
 /** Ngay le sap toi: o lich ngay / thang */
 export function HolidaysCard({ s }: { s: PersonalStats }) {
   return (
-    <Card title="Ngày lễ sắp tới">
+    <Card title="Ngày lễ sắp tới" className="h-full">
       {s.upcoming_holidays.length === 0 ? (
         <div className="flex items-center gap-3 text-sm text-slate-400">
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100">
@@ -221,7 +246,7 @@ export function HolidaysCard({ s }: { s: PersonalStats }) {
         </div>
       ) : (
         <ul className="space-y-3">
-          {s.upcoming_holidays.map((h) => (
+          {s.upcoming_holidays.slice(0, 4).map((h) => (
             <li key={h.holiday_date} className="flex items-center gap-3">
               <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center overflow-hidden rounded-lg border border-slate-200 text-center leading-none">
                 <span className="w-full bg-red-500 py-0.5 text-[9px] font-semibold text-white uppercase">{MONTH_SHORT[Number(h.holiday_date.slice(5, 7)) - 1]}</span>

@@ -37,7 +37,7 @@ export function LineChart({
   if (categories.length === 0 || series.length === 0) return <ChartEmpty height={height} />;
 
   const colors = series.map((s, i) => s.color ?? seriesColor(i));
-  const { max: yMax, ticks } = niceScale(Math.max(yMaxHint, ...series.flatMap((s) => s.values)));
+  const { max: yMax, ticks } = niceScale(Math.max(yMaxHint, ...series.flatMap((s) => s.values)), 4, valueFormat === 'number' && series.every((s) => s.values.every((v) => Number.isInteger(v))));
   const plotW = width - M.left - M.right;
   const plotH = height - M.top - M.bottom;
   const step = categories.length > 1 ? plotW / (categories.length - 1) : 0;

@@ -62,32 +62,34 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pa
         {/* Banner: loi chao + tom tat + cham cong */}
         <DashboardHero fullName={user.full_name} roleName={user.role_name} employeeId={user.employee_id} personal={personal} />
 
-        <div className="grid gap-6 xl:grid-cols-3">
-          <div className="space-y-6 xl:col-span-2">
-            {personal ? (
-              <>
-                <div data-tour="dashboard-my-kpis">
-                  <DashboardSection title={t('dash.mine')}>
-                    <PersonalKpis s={personal} />
-                  </DashboardSection>
-                </div>
-                <div className="grid gap-6 md:grid-cols-2">
-                  <LeaveBalanceCard s={personal} />
-                  <GrowthCard s={personal} />
-                </div>
-              </>
-            ) : (
-              <Card>
-                <p className="text-sm text-slate-500">{t('dash.no_employee')}</p>
-              </Card>
-            )}
-          </div>
+        {/* Khoi "Cua toi": cac hang co chieu cao dong deu (the trong cung hang keo gian bang nhau) */}
+        {personal ? (
           <div className="space-y-6">
-            <AnnouncementsCard items={personal?.announcements ?? []} title={t('dash.news')} seeAll={t('dash.see_all')} empty={t('dash.no_news')} />
-            {personal && <QuickActions />}
-            {personal && <HolidaysCard s={personal} />}
+            <div data-tour="dashboard-my-kpis">
+              <DashboardSection title={t('dash.mine')}>
+                <PersonalKpis s={personal} />
+              </DashboardSection>
+            </div>
+            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              <QuickActions />
+              <AnnouncementsCard items={personal.announcements} title={t('dash.news')} seeAll={t('dash.see_all')} empty={t('dash.no_news')} />
+              <div className="md:col-span-2 xl:col-span-1 [&>section]:h-full">
+                <HolidaysCard s={personal} />
+              </div>
+            </div>
+            <div className="grid gap-6 md:grid-cols-2">
+              <LeaveBalanceCard s={personal} />
+              <GrowthCard s={personal} />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="grid gap-6 xl:grid-cols-3">
+            <Card className="xl:col-span-2">
+              <p className="text-sm text-slate-500">{t('dash.no_employee')}</p>
+            </Card>
+            <AnnouncementsCard items={[]} title={t('dash.news')} seeAll={t('dash.see_all')} empty={t('dash.no_news')} />
+          </div>
+        )}
 
         {culture && engagement && (
           <CultureSection culture={culture} engagement={engagement} isHr={can(user.role, 'engagement', 'manage')} />

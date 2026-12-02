@@ -360,6 +360,7 @@ export const SETTING_GROUP_LABELS: Record<string, string> = {
   leave: 'Nghỉ phép',
   social: 'Bảng tin & nhân viên của tháng',
   points: 'Điểm thưởng',
+  appearance: 'Giao diện',
   general: 'Chung',
 };
 

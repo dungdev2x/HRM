@@ -39,6 +39,9 @@ function toInitial(list: SystemSetting[]): Record<string, unknown> {
   return values;
 }
 
+/** Nhom cau hinh co trang quan ly rieng, khong hien o day */
+const HIDDEN_GROUPS = new Set(['appearance']);
+
 export default async function SettingsPage() {
   const user = await requirePageAccess('settings');
   const canManage = can(user.role, 'settings', 'manage');
@@ -51,7 +54,10 @@ export default async function SettingsPage() {
         description="Thông tin công ty, tham số chấm công, bảo hiểm, thuế TNCN và tài chính"
       />
       <div className="space-y-6">
-        {Object.entries(grouped).map(([group, list]) => (
+        {Object.entries(grouped)
+          // Giao dien (mau thuong hieu, logo, che do sang / toi) co trang cau hinh rieng: Hệ thống > Giao diện
+          .filter(([group]) => !HIDDEN_GROUPS.has(group))
+          .map(([group, list]) => (
           <Card key={group} title={SETTING_GROUP_LABELS[group] ?? group}>
             {canManage ? (
               <EntityForm

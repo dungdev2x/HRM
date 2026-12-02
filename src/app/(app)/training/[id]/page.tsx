@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { PersonAvatar } from '@/components/tasks/TaskBits';
 import { ActionButton } from '@/components/ui/ActionButton';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
@@ -17,6 +19,61 @@ import { COURSE_STATUS_LABELS, COURSE_TYPE_LABELS, ENROLLMENT_STATUS_LABELS } fr
 import { feedbackFormSections } from '../form-config';
 
 const ENROLLMENT_TONES = { registered: 'blue', attending: 'purple' } as const;
+
+/**
+ * Hien thi mo ta khoa hoc dang van ban co cau truc nhe:
+ * dong ket thuc bang ':' la tieu de muc, dong bat dau '- ' la gach dau dong, dong trong ngat doan.
+ */
+function CourseDescription({ text }: { text: string }) {
+  const blocks: ReactNode[] = [];
+  let bullets: string[] = [];
+  const flush = (): void => {
+    if (bullets.length) {
+      blocks.push(
+        <ul key={`ul-${blocks.length}`} className="ml-1 space-y-1.5">
+          {bullets.map((b, i) => (
+            <li key={i} className="flex gap-2.5">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
+              <span>{b}</span>
+            </li>
+          ))}
+        </ul>,
+      );
+      bullets = [];
+    }
+  };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith('- ')) {
+      bullets.push(line.slice(2));
+      continue;
+    }
+    flush();
+    if (!line) continue;
+    if (line.endsWith(':')) {
+      blocks.push(
+        <h3 key={`h-${blocks.length}`} className="pt-2 text-sm font-semibold text-slate-900">
+          {line.slice(0, -1)}
+        </h3>,
+      );
+      continue;
+    }
+    const m = /^([^:]{2,30}):\s(.+)$/.exec(line);
+    blocks.push(
+      <p key={`p-${blocks.length}`}>
+        {m ? (
+          <>
+            <span className="font-medium text-slate-900">{m[1]}:</span> {m[2]}
+          </>
+        ) : (
+          line
+        )}
+      </p>,
+    );
+  }
+  flush();
+  return <div className="space-y-3 text-sm leading-relaxed text-slate-700">{blocks}</div>;
+}
 
 export default async function CourseDetailPage({ params }: { params: PageParams }) {
   const user = await requirePageAccess('training');
@@ -85,59 +142,16 @@ export default async function CourseDetailPage({ params }: { params: PageParams 
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-1">
-          <Card title="Thông tin khóa học">
-            <DescriptionList
-              items={[
-                { label: 'Trạng thái', value: <StatusBadge value={course.status} labels={COURSE_STATUS_LABELS} /> },
-                { label: 'Hình thức', value: COURSE_TYPE_LABELS[course.course_type] },
-                { label: 'Bắt buộc', value: course.is_mandatory ? <Badge tone="red">Bắt buộc</Badge> : 'Không' },
-                { label: 'Giảng viên', value: course.trainer },
-                { label: 'Đơn vị đào tạo', value: course.provider },
-                { label: 'Thời gian', value: `${formatDate(course.start_date)} - ${formatDate(course.end_date)}` },
-                { label: 'Thời lượng', value: course.duration_hours !== null ? `${formatNumber(course.duration_hours)} giờ` : null },
-                { label: 'Địa điểm', value: course.location },
-                { label: 'Học viên', value: `${course.enrolled_count}${course.capacity ? ` / ${course.capacity}` : ''}${full ? ' (đã đủ)' : ''}` },
-                { label: 'Hoàn thành', value: course.completed_count },
-                { label: 'Chi phí / người', value: formatCurrency(course.cost_per_person) },
-                ...(canManage ? [{ label: 'Tổng chi phí', value: formatCurrency(course.total_cost) }] : []),
-                { label: 'Nội dung', value: course.description, full: true },
-              ]}
-            />
+        <div className="space-y-6 lg:col-span-2">
+          <Card title="Giới thiệu khóa học">
+            {course.description ? (
+              <CourseDescription text={course.description} />
+            ) : (
+              <p className="text-sm text-slate-400">Chưa có nội dung giới thiệu</p>
+            )}
           </Card>
-          {mine && (
-            <Card title="Kết quả của tôi">
-              <DescriptionList
-                items={[
-                  { label: 'Trạng thái', value: <StatusBadge value={mine.status} labels={ENROLLMENT_STATUS_LABELS} tones={ENROLLMENT_TONES} /> },
-                  { label: 'Điểm', value: formatNumber(mine.score) },
-                  {
-                    label: 'Chứng chỉ',
-                    value: mine.certificate_url ? (
-                      <a href={mine.certificate_url} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">
-                        Xem chứng chỉ
-                      </a>
-                    ) : null,
-                  },
-                ]}
-              />
-              {(mine.status === 'attending' || mine.status === 'completed' || mine.status === 'failed') && (
-                <div className="mt-5 border-t border-slate-200 pt-4">
-                  <EntityForm
-                    sections={feedbackFormSections()}
-                    initialValues={mine as unknown as Record<string, unknown>}
-                    endpoint={`/api/training-enrollments/${mine.id}/feedback`}
-                    method="POST"
-                    submitLabel="Gửi đánh giá"
-                  />
-                </div>
-              )}
-            </Card>
-          )}
-        </div>
 
-        {canManage && (
-          <div className="space-y-6 lg:col-span-2">
+          {canManage ? (
             <Card
               title={`Học viên (${enrollments.length})`}
               flush
@@ -194,8 +208,81 @@ export default async function CourseDetailPage({ params }: { params: PageParams 
                 ]}
               />
             </Card>
-          </div>
-        )}
+          ) : (
+            <Card title={`Học viên tham gia (${enrollments.filter((e) => e.status !== 'cancelled').length})`}>
+              {enrollments.filter((e) => e.status !== 'cancelled').length === 0 ? (
+                <p className="text-sm text-slate-400">Chưa có học viên đăng ký</p>
+              ) : (
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {enrollments
+                    .filter((e) => e.status !== 'cancelled')
+                    .map((e) => (
+                      <li key={e.id} className="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2">
+                        <PersonAvatar name={e.employee_name} size={32} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-slate-800">
+                            {e.employee_name}
+                            {e.employee_id === user.employee_id && <span className="ml-1 text-xs font-normal text-brand-700">(bạn)</span>}
+                          </span>
+                          <span className="block truncate text-xs text-slate-500">{e.department_name ?? '—'}</span>
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </Card>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <Card title="Thông tin khóa học">
+            <DescriptionList
+              items={[
+                { label: 'Trạng thái', value: <StatusBadge value={course.status} labels={COURSE_STATUS_LABELS} /> },
+                { label: 'Hình thức', value: COURSE_TYPE_LABELS[course.course_type] },
+                { label: 'Bắt buộc', value: course.is_mandatory ? <Badge tone="red">Bắt buộc</Badge> : 'Không' },
+                { label: 'Giảng viên', value: course.trainer },
+                { label: 'Đơn vị đào tạo', value: course.provider },
+                { label: 'Thời gian', value: `${formatDate(course.start_date)} - ${formatDate(course.end_date)}` },
+                { label: 'Thời lượng', value: course.duration_hours !== null ? `${formatNumber(course.duration_hours)} giờ` : null },
+                { label: 'Địa điểm', value: course.location },
+                { label: 'Học viên', value: `${course.enrolled_count}${course.capacity ? ` / ${course.capacity}` : ''}${full ? ' (đã đủ)' : ''}` },
+                { label: 'Hoàn thành', value: course.completed_count },
+                { label: 'Chi phí / người', value: formatCurrency(course.cost_per_person) },
+                ...(canManage ? [{ label: 'Tổng chi phí', value: formatCurrency(course.total_cost) }] : []),
+              ]}
+            />
+          </Card>
+          {mine && (
+            <Card title="Kết quả của tôi">
+              <DescriptionList
+                items={[
+                  { label: 'Trạng thái', value: <StatusBadge value={mine.status} labels={ENROLLMENT_STATUS_LABELS} tones={ENROLLMENT_TONES} /> },
+                  { label: 'Điểm', value: formatNumber(mine.score) },
+                  {
+                    label: 'Chứng chỉ',
+                    value: mine.certificate_url ? (
+                      <a href={mine.certificate_url} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">
+                        Xem chứng chỉ
+                      </a>
+                    ) : null,
+                  },
+                ]}
+              />
+              {(mine.status === 'attending' || mine.status === 'completed' || mine.status === 'failed') && (
+                <div className="mt-5 border-t border-slate-200 pt-4">
+                  <EntityForm
+                    sections={feedbackFormSections()}
+                    initialValues={mine as unknown as Record<string, unknown>}
+                    endpoint={`/api/training-enrollments/${mine.id}/feedback`}
+                    method="POST"
+                    submitLabel="Gửi đánh giá"
+                  />
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
       </div>
     </>
   );

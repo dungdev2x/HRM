@@ -39,7 +39,7 @@ export function ColumnChart({ categories, series, height = 220, valueFormat = 'n
   const max = Math.max(0, ...series.flatMap((s) => s.values));
   if (categories.length === 0 || series.length === 0) return <ChartEmpty height={height} />;
 
-  const { max: yMax, ticks } = niceScale(max);
+  const { max: yMax, ticks } = niceScale(max, 4, valueFormat === 'number' && series.every((s) => s.values.every((v) => Number.isInteger(v))));
   const plotW = width - M.left - M.right;
   const plotH = height - M.top - M.bottom;
   const band = plotW / categories.length;
