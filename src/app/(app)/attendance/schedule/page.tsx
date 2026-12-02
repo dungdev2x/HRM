@@ -61,7 +61,7 @@ export default async function ShiftSchedulePage({ searchParams }: { searchParams
           ]}
         />
       </div>
-      <ScheduleBoard schedule={schedule} canEdit={canEdit} />
+      <ScheduleBoard schedule={schedule} canEdit={canEdit} filter={{ department_id: sp.department_id, search: sp.search }} />
     </>
   );
 }

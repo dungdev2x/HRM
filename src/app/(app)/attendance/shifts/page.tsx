@@ -36,7 +36,7 @@ export default async function ShiftsPage({ searchParams }: { searchParams: PageS
     { key: 'time', header: 'Thời gian', render: (r) => `${formatTime(r.start_time)} – ${formatTime(r.end_time)}` },
     { key: 'break', header: 'Nghỉ giữa ca', render: (r) => (r.break_start ? `${formatTime(r.break_start)} – ${formatTime(r.break_end)}` : '—') },
     { key: 'work_hours', header: 'Giờ công', align: 'right' },
-    { key: 'grace', header: 'Cho phép muộn/sớm', render: (r) => `${r.late_grace_minutes}p / ${r.early_grace_minutes}p` },
+    { key: 'grace', header: 'Cho phép muộn/sớm', render: (r) => `muộn ${r.late_grace_minutes}p, sớm ${r.early_grace_minutes}p` },
     { key: 'is_active', header: 'Trạng thái', render: (r) => <BooleanBadge value={r.is_active} yes="Đang dùng" no="Ngừng" /> },
   ];
   if (canManage) {
@@ -65,7 +65,7 @@ export default async function ShiftsPage({ searchParams }: { searchParams: PageS
     <>
       <PageHeader
         title="Ca làm việc"
-        description="Định nghĩa khung giờ làm việc dùng để tính đi muộn, về sớm và ngày công"
+        description="Khung giờ làm việc để tính đi muộn, về sớm và ngày công"
         actions={canManage && <LinkButton href="/attendance/shifts/new">+ Thêm ca</LinkButton>}
       />
       <Card flush>

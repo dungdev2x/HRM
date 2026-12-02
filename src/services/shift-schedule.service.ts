@@ -247,7 +247,7 @@ export async function getWeekSchedule(user: SessionUser, filter: WeekScheduleFil
 
 /* ------------------------------ Ghi lich ------------------------------ */
 
-async function assertCanEditEmployees(user: SessionUser, employeeIds: number[]): Promise<void> {
+export async function assertCanEditEmployees(user: SessionUser, employeeIds: number[]): Promise<void> {
   if (!canEdit(user)) throw new ForbiddenError('Bạn chỉ có quyền xem lịch ca');
   const allowed = await visibleEmployeeIds(user);
   if (allowed && employeeIds.some((id) => !allowed.includes(id))) {

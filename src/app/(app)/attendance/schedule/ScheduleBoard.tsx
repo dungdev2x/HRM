@@ -7,7 +7,9 @@ import { createPortal } from 'react-dom';
 import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { useTouchDrag } from '@/components/dnd/useTouchDrag';
 import { apiRequest } from '@/lib/client-api';
+import type { AutoScheduleApplyResult, AutoScheduleDemandRow, AutoScheduleOptions, AutoSchedulePreview } from '@/types/auto-schedule';
 import type { ScheduleCell, ScheduleShift, WeekSchedule } from '@/types/schedule';
+import { AutoScheduleDialog, AutoSchedulePreviewPanel, DEFAULT_AUTO_OPTIONS, demandFromSchedule } from './AutoSchedulePanel';
 
 const WEEKDAY_LABELS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 const DRAG_MIME = 'application/x-hrm-shift';
@@ -44,9 +46,26 @@ function decode(raw: string): DragPayload | null {
  * Lich ca tuan dang luoi nhan vien x ngay, keo-tha de dieu chinh ca tung ngay.
  * Moi thay doi chi tao/xoa "ca dieu chinh 1 ngay"; phan ca co dinh giu nguyen.
  */
-export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; canEdit: boolean }) {
+export function ScheduleBoard({
+  schedule,
+  canEdit: canManage,
+  filter = {},
+}: {
+  schedule: WeekSchedule;
+  canEdit: boolean;
+  /** Bo loc dang ap dung tren trang (de xep ca tu dong cung pham vi nhan vien) */
+  filter?: { department_id?: string; search?: string };
+}) {
   const router = useRouter();
   const { confirm } = useFeedback();
+  /* ---- Xep ca tu dong ---- */
+  const [autoOpen, setAutoOpen] = useState(false);
+  const [autoRunning, setAutoRunning] = useState(false);
+  const [preview, setPreview] = useState<AutoSchedulePreview | null>(null);
+  const [autoInput, setAutoInput] = useState<{ demand: AutoScheduleDemandRow[]; options: AutoScheduleOptions } | null>(null);
+  const defaultDemand = useMemo(() => demandFromSchedule(schedule), [schedule]);
+  /** Dang xem truoc phuong an -> tam khoa keo-tha / menu de tranh nham lan */
+  const canEdit = canManage && !preview;
   const [cells, setCells] = useState<Record<string, ScheduleCell>>(schedule.cells);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [focusKey, setFocusKey] = useState<string | null>(null);
@@ -63,6 +82,8 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
   useEffect(() => {
     setCells(schedule.cells);
     setSelected(new Set());
+    setPreview(null);
+    setAutoInput(null);
   }, [schedule]);
 
   const shiftById = useMemo(() => new Map(schedule.shifts.map((s) => [s.id, s])), [schedule.shifts]);
@@ -126,7 +147,7 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
   function removeShift(keys: string[]): void {
     const targets = keys.filter((k) => editable(k) && cells[k]?.shift_id);
     if (targets.length === 0) {
-      toast('info', canEdit ? 'Ô đã chọn không có ca để xóa (hoặc thuộc tháng đã khóa công)' : 'Bạn chỉ có quyền xem lịch ca');
+      toast('info', canEdit ? 'Ô đã chọn không có ca để xóa hoặc thuộc tháng đã khóa công' : 'Bạn chỉ có quyền xem lịch ca');
       return;
     }
     const optimistic = Object.fromEntries(targets.map((k) => [k, { shift_id: null, source: 'off' as const }]));
@@ -215,6 +236,8 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
 
   function onGridKey(e: KeyboardEvent<HTMLDivElement>): void {
     if (!focusKey) return;
+    // Dang xem truoc phuong an: chi cho di chuyen, khong cho phim tat chinh sua
+    if (preview && !e.key.startsWith('Arrow')) return;
     const { employee_id, date } = parseKey(focusKey);
     const row = employees.findIndex((x) => x.id === employee_id);
     const col = days.indexOf(date);
@@ -274,24 +297,90 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
     }
   }
 
+  /* ---- Xep ca tu dong ---- */
+  const autoBody = (demand: AutoScheduleDemandRow[], options: AutoScheduleOptions) => ({
+    week: schedule.week_start,
+    department_id: filter.department_id ? Number(filter.department_id) : null,
+    search: filter.search || null,
+    demand,
+    options,
+  });
+
+  async function runAuto(demand: AutoScheduleDemandRow[], options: AutoScheduleOptions): Promise<void> {
+    setAutoRunning(true);
+    const res = await apiRequest<AutoSchedulePreview>('/api/shift-schedule/auto', 'POST', autoBody(demand, options));
+    setAutoRunning(false);
+    if (!res.success) {
+      toast('error', res.error);
+      return;
+    }
+    setAutoInput({ demand, options });
+    setPreview(res.data);
+    setAutoOpen(false);
+    setSelected(new Set());
+    setMenu(null);
+  }
+
+  async function applyAuto(): Promise<void> {
+    if (!preview || !autoInput) return;
+    const { score } = preview;
+    const accepted = await confirm({
+      title: 'Áp dụng phương án xếp ca',
+      description: `${preview.pending_writes} ô lịch sẽ được cập nhật thành ca điều chỉnh theo ngày (đáp ứng ${score.coveragePct}% nhu cầu, độ công bằng ${score.fairnessPct}%). Phân ca cố định giữ nguyên, bạn có thể khôi phục từng ô bằng menu chuột phải.`,
+      confirmLabel: 'Áp dụng',
+      tone: score.coveragePct < 100 ? 'warning' : 'success',
+    });
+    if (!accepted) return;
+    setBusy(true);
+    const assignments = Object.entries(preview.cells)
+      .filter(([, c]) => !c.fixed)
+      .map(([k, c]) => ({ ...parseKey(k), shift_id: c.shift_id }));
+    const res = await apiRequest<AutoScheduleApplyResult>('/api/shift-schedule/auto/apply', 'POST', {
+      ...autoBody(autoInput.demand, autoInput.options),
+      assignments,
+    });
+    setBusy(false);
+    if (!res.success) {
+      toast('error', res.error);
+      return;
+    }
+    toast('ok', res.message ?? 'Đã áp dụng phương án');
+    setPreview(null);
+    router.refresh();
+  }
+
+  /** Thu tu hien ung "lap day" cac o moi: lan luot theo ngay, trong ngay theo thu tu nhan vien */
+  const revealOrder = useMemo(() => {
+    const order = new Map<string, number>();
+    if (!preview) return order;
+    for (const d of days) for (const emp of employees) if (preview.cells[keyOf(emp.id, d)]?.changed) order.set(keyOf(emp.id, d), order.size);
+    return order;
+  }, [preview, days, employees]);
+  const revealStep = Math.max(8, Math.min(40, Math.floor(1400 / Math.max(1, revealOrder.size))));
+
   /* ---- Tong hop ---- */
+  /** Ca hien thi: phuong an de xuat (khi xem truoc) hoac lich hien tai */
+  const shownShift = (empId: number, d: string): number | null | undefined =>
+    (preview ? preview.cells[keyOf(empId, d)] : cells[keyOf(empId, d)])?.shift_id;
   const dayTotals = useMemo(
     () =>
       days.map((d) => {
         const counts = new Map<number, number>();
         for (const emp of employees) {
-          const sid = cells[keyOf(emp.id, d)]?.shift_id;
+          const sid = (preview ? preview.cells[keyOf(emp.id, d)] : cells[keyOf(emp.id, d)])?.shift_id;
           if (sid) counts.set(sid, (counts.get(sid) ?? 0) + 1);
         }
         return counts;
       }),
-    [days, employees, cells],
+    [days, employees, cells, preview],
   );
   const hoursOf = (empId: number): number =>
     days.reduce((s, d) => {
-      const sid = cells[keyOf(empId, d)]?.shift_id;
+      const sid = shownShift(empId, d);
       return s + (sid ? (shiftById.get(sid)?.work_hours ?? 0) : 0);
     }, 0);
+  /** Nhu cau da nhap (khi xem truoc) cua ca `sid` ngay thu i */
+  const demandOf = (sid: number, i: number): number | null => autoInput?.demand.find((r) => r.shift_id === sid)?.counts[i] ?? null;
 
   function menuTitle(keys: string[]): string {
     if (keys.length > 1) return `${keys.length} ô đã chọn`;
@@ -360,14 +449,52 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
             </button>
           </>
         )}
+        {canManage && (
+          <button
+            type="button"
+            disabled={busy || autoRunning || employees.length === 0}
+            onClick={() => setAutoOpen(true)}
+            className={`${canEdit ? '' : 'ml-auto '}inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60`}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <path d="M12 3l1.9 4.6 4.6 1.9-4.6 1.9L12 16l-1.9-4.6-4.6-1.9 4.6-1.9z M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z" />
+            </svg>
+            Xếp ca tự động
+          </button>
+        )}
       </div>
+      {preview && (
+        <AutoSchedulePreviewPanel
+          preview={preview}
+          busy={busy || autoRunning}
+          onApply={() => void applyAuto()}
+          onRetry={() => autoInput && void runAuto(autoInput.demand, { ...autoInput.options, seed: autoInput.options.seed + 1 })}
+          onAdjust={() => setAutoOpen(true)}
+          onCancel={() => setPreview(null)}
+        />
+      )}
+      <AutoScheduleDialog
+        open={autoOpen}
+        schedule={schedule}
+        initialDemand={autoInput?.demand ?? defaultDemand}
+        initialOptions={autoInput?.options ?? DEFAULT_AUTO_OPTIONS}
+        running={autoRunning}
+        onClose={() => setAutoOpen(false)}
+        onRun={(demand, options) => void runAuto(demand, options)}
+      />
       <p className="mb-3 text-xs text-slate-500">
-        {canEdit
-          ? 'Kéo ca vào ô để gán cho ngày đó (trên điện thoại: giữ rồi kéo). Chuột phải vào ô để Sửa / Xóa ca. Kéo ca sang ô khác để chuyển, thả vào thùng rác để xóa. Shift/Ctrl + bấm để chọn nhiều ô rồi bấm ca để gán hàng loạt. Bàn phím: mũi tên di chuyển, Space chọn, phím số 1–9 gán ca, Delete xóa, phím Menu (Shift+F10) mở menu.'
+        {preview
+          ? 'Đang xem trước phương án tự động. Kéo thả và menu thao tác tạm khóa cho tới khi bạn áp dụng hoặc hủy phương án.'
+          : canEdit
+          ? 'Kéo ca vào ô để gán cho ngày đó (trên điện thoại: giữ rồi kéo). Chuột phải vào ô để sửa hoặc xóa ca. Kéo ca sang ô khác để chuyển, thả vào thùng rác để xóa. Giữ Shift hoặc Ctrl khi bấm để chọn nhiều ô, rồi bấm ca để gán hàng loạt. Bàn phím: mũi tên để di chuyển, Space để chọn, phím 1–9 để gán ca, Delete để xóa, Shift+F10 để mở menu.'
           : 'Bạn đang xem lịch ca (chỉ đọc).'}{' '}
-        Viền đậm = ca điều chỉnh theo ngày; nền nhạt = theo lịch cố định / ca mặc định.
+        Ô viền đậm là ca điều chỉnh theo ngày, ô nền nhạt là ca theo phân ca cố định hoặc ca mặc định.
       </p>
 
+      {preview && (
+        <style>{`@keyframes hrm-auto-fill{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.hrm-auto-fill{animation:none!important}}`}</style>
+      )}
       <div className="card overflow-x-auto" data-tour="schedule-grid">
         <div
           role="grid"
@@ -392,12 +519,12 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
             </div>
           ))}
           <div role="columnheader" className="border-b border-l border-slate-200 bg-slate-50 px-2 py-2 text-center text-xs font-semibold text-slate-500">
-            Giờ / tuần
+            Giờ mỗi tuần
           </div>
 
           {/* Dong nhan vien */}
           {employees.length === 0 && (
-            <div className="col-span-9 py-10 text-center text-sm text-slate-400">Không có nhân viên trong phạm vi / bộ lọc</div>
+            <div className="col-span-9 py-10 text-center text-sm text-slate-400">Không có nhân viên phù hợp với bộ lọc</div>
           )}
           {employees.map((emp) => (
             <div key={emp.id} role="row" className="contents">
@@ -416,6 +543,9 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
                 const isSelected = selected.has(key);
                 const isLocked = locked.has(d);
                 const leave = schedule.leaves[key];
+                const proposed = preview?.cells[key];
+                const proposedShift = proposed?.shift_id ? shiftById.get(proposed.shift_id) : undefined;
+                const revealIndex = revealOrder.get(key);
                 return (
                   <div
                     key={key}
@@ -441,7 +571,49 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
                       isLocked ? 'bg-slate-50' : ''
                     } ${dragOver === dropId ? 'bg-brand-50 ring-2 ring-brand-400 ring-inset' : ''} ${isSelected ? 'bg-brand-50/70 ring-1 ring-brand-500 ring-inset' : ''}`}
                   >
-                    {shift && (
+                    {proposed && (
+                      <div
+                        className={proposed.changed ? 'hrm-auto-fill rounded ring-2 ring-emerald-500 ring-offset-1' : ''}
+                        style={
+                          proposed.changed && revealIndex !== undefined
+                            ? { animation: `hrm-auto-fill 380ms ease-out ${revealIndex * revealStep}ms both` }
+                            : undefined
+                        }
+                        title={
+                          proposed.fixed
+                            ? 'Giữ nguyên (tháng đã khóa công hoặc ô đã điều chỉnh tay)'
+                            : proposed.changed
+                              ? `Đề xuất mới${shift ? ` (hiện tại: ${shift.name})` : ''}`
+                              : 'Không đổi so với lịch hiện tại'
+                        }
+                      >
+                        {proposedShift ? (
+                          <div
+                            className="rounded px-1.5 py-1 text-xs select-none"
+                            style={{
+                              background: proposed.changed ? proposedShift.color : `${proposedShift.color}22`,
+                              color: proposed.changed ? '#ffffff' : 'inherit',
+                              borderLeft: `3px solid ${proposedShift.color}`,
+                            }}
+                          >
+                            <span className="block truncate font-medium">
+                              {proposed.fixed && '🔒 '}
+                              {proposedShift.name}
+                            </span>
+                            <span className="block opacity-80">
+                              {hhmm(proposedShift.start_time)}–{hhmm(proposedShift.end_time)}
+                            </span>
+                          </div>
+                        ) : proposed.changed ? (
+                          <span className="block rounded border border-dashed border-emerald-500 bg-emerald-50 py-2 text-center text-xs text-emerald-700">
+                            Nghỉ (đề xuất)
+                          </span>
+                        ) : (
+                          <span className="block pt-3 text-center text-xs text-slate-300">Nghỉ</span>
+                        )}
+                      </div>
+                    )}
+                    {!proposed && shift && (
                       <div
                         draggable={canEdit && !isLocked}
                         onDragStart={(e) => {
@@ -466,27 +638,38 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
                         </span>
                       </div>
                     )}
-                    {!shift && cell?.source === 'off' && (
+                    {!proposed && !shift && cell?.source === 'off' && (
                       <span
                         className="block rounded border border-dashed border-slate-300 py-2 text-center text-xs text-slate-500"
-                        title="Đã xóa ca ngày này (nghỉ). Chuột phải → Khôi phục để trở về phân ca cố định."
+                        title="Đã xóa ca ngày này (nghỉ). Chuột phải và chọn Khôi phục để trở về phân ca cố định."
                       >
                         Nghỉ (đã xóa ca)
                       </span>
                     )}
-                    {!shift && cell?.source !== 'off' && <span className="block pt-3 text-center text-xs text-slate-300">Nghỉ</span>}
+                    {!proposed && !shift && cell?.source !== 'off' && <span className="block pt-3 text-center text-xs text-slate-300">Nghỉ</span>}
                     {leave && <span className="mt-0.5 block truncate rounded bg-amber-50 px-1 text-[10px] text-amber-700">🌴 {leave}</span>}
                   </div>
                 );
               })}
-              <div className="border-b border-l border-slate-100 px-2 py-2 text-center text-sm font-medium text-slate-700 tabular-nums">{hoursOf(emp.id)}g</div>
+              <div
+                className={`border-b border-l border-slate-100 px-2 py-2 text-center text-sm font-medium tabular-nums ${
+                  preview && hoursOf(emp.id) > (autoInput?.options.max_weekly_hours ?? 48) ? 'text-red-600' : 'text-slate-700'
+                }`}
+              >
+                {hoursOf(emp.id)}g
+                {preview?.employees[emp.id] && (
+                  <span className="block text-[10px] font-normal text-slate-400" title="Số ca đêm · số ca cuối tuần và ngày lễ">
+                    Đêm {preview.employees[emp.id].nights} · CT {preview.employees[emp.id].weekends}
+                  </span>
+                )}
+              </div>
             </div>
           ))}
 
           {/* Tong hop theo ngay */}
           {employees.length > 0 && (
             <>
-              <div className="sticky left-0 z-10 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 uppercase">Số người / ca</div>
+              <div className="sticky left-0 z-10 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 uppercase">Số người mỗi ca</div>
               {dayTotals.map((counts, i) => (
                 <div key={days[i]} className="border-l border-slate-200 bg-slate-50 px-1.5 py-1.5">
                   {counts.size === 0 ? (
@@ -494,10 +677,16 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
                   ) : (
                     [...counts.entries()].map(([sid, n]) => {
                       const s = shiftById.get(sid);
+                      const need = preview ? demandOf(sid, i) : null;
+                      const short = need !== null && n < need;
                       return (
-                        <span key={sid} className="mr-1 mb-0.5 inline-flex items-center gap-1 text-xs text-slate-600" title={s?.name}>
+                        <span
+                          key={sid}
+                          className={`mr-1 mb-0.5 inline-flex items-center gap-1 text-xs ${short ? 'font-semibold text-red-600' : 'text-slate-600'}`}
+                          title={need !== null ? `${s?.name}: ${n}/${need} người` : s?.name}
+                        >
                           <span className="h-2 w-2 rounded-full" style={{ background: s?.color }} />
-                          {n}
+                          {need !== null ? `${n}/${need}` : n}
                         </span>
                       );
                     })
