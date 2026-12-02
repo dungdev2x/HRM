@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { ApprovalProgress } from '@/components/approval/ApprovalProgress';
-import { ActionButton, ApprovalButtons } from '@/components/ui/ActionButton';
+import { PersonAvatar } from '@/components/tasks/TaskBits';
+import { ApprovalButtons } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -10,7 +11,7 @@ import { FilterBar, type FilterField } from '@/components/ui/FilterBar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
-import { formatDate, todayString } from '@/lib/format';
+import { formatDate, formatNumber, todayString } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
 import { can } from '@/lib/permissions';
 import { getAccessScope } from '@/lib/scope';
@@ -21,6 +22,14 @@ import { departmentOptions } from '@/services/lookup.service';
 import { APPROVAL_STATUS_LABELS, LEAVE_SESSION_LABELS, toOptions, type LeaveRequestWithNames } from '@/types';
 
 export const metadata = { title: 'Đơn nghỉ phép' };
+
+const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+/** "T7, 06/12/2026" */
+function dayLabel(date: string): string {
+  const d = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+  return `${WEEKDAY[d.getUTCDay()]}, ${formatDate(date)}`;
+}
 
 function sessionHint(r: LeaveRequestWithNames): string {
   const parts: string[] = [];
@@ -58,60 +67,106 @@ export default async function LeaveRequestsPage({ searchParams }: { searchParams
       key: 'employee_name',
       header: 'Nhân viên',
       render: (r) => (
-        <div>
-          <div className="font-medium">{r.employee_name}</div>
-          <div className="text-xs text-slate-400">
-            {r.employee_code}
-            {r.department_name ? ` · ${r.department_name}` : ''}
+        <div className="flex items-center gap-3">
+          <PersonAvatar name={r.employee_name} size={34} />
+          <div className="min-w-0">
+            <div className="truncate font-medium text-slate-800">{r.employee_name}</div>
+            <div className="truncate text-xs text-slate-400">
+              {r.employee_code}
+              {r.department_name ? ` · ${r.department_name}` : ''}
+            </div>
           </div>
         </div>
       ),
     });
   }
   columns.push(
-    { key: 'leave_type_name', header: 'Loại phép' },
+    {
+      key: 'leave_type_name',
+      header: 'Loại phép',
+      render: (r) => <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-slate-700">{r.leave_type_name}</span>,
+    },
     {
       key: 'period',
-      header: 'Thời gian',
+      header: 'Thời gian nghỉ',
       render: (r) => (
-        <div>
-          <Link href={`/leave/${r.id}`} className="text-brand-700 hover:underline">
-            {formatDate(r.start_date)}
-            {r.end_date !== r.start_date ? ` → ${formatDate(r.end_date)}` : ''}
-          </Link>
-          {sessionHint(r) && <div className="text-xs text-slate-400">{sessionHint(r)}</div>}
-        </div>
+        <Link href={`/leave/${r.id}`} className="group block">
+          <span className="font-medium whitespace-nowrap text-slate-800 group-hover:text-brand-700">
+            {dayLabel(r.start_date)}
+            {r.end_date !== r.start_date ? ` → ${dayLabel(r.end_date)}` : ''}
+          </span>
+          {sessionHint(r) && <span className="block text-xs text-slate-400">{sessionHint(r)}</span>}
+        </Link>
       ),
     },
-    { key: 'total_days', header: 'Số ngày', align: 'right' },
-    { key: 'reason', header: 'Lý do', className: 'max-w-xs', render: (r) => <span className="line-clamp-2">{r.reason}</span> },
+    {
+      key: 'total_days',
+      header: 'Số ngày',
+      align: 'center',
+      render: (r) => (
+        <span className="inline-flex min-w-14 justify-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-brand-700 tabular-nums">
+          {formatNumber(r.total_days)} ngày
+        </span>
+      ),
+    },
+    {
+      key: 'reason',
+      header: 'Lý do',
+      className: 'max-w-xs',
+      render: (r) => <span className="line-clamp-2 text-slate-600" title={r.reason ?? undefined}>{r.reason || <span className="text-slate-300">—</span>}</span>,
+    },
     {
       key: 'status',
       header: 'Trạng thái',
-      render: (r) => (
-        <div>
-          <StatusBadge value={r.status} labels={APPROVAL_STATUS_LABELS} />
-          {r.status === 'pending' && <ApprovalProgress progress={progress.get(r.id)} />}
-          {r.approver_name && <div className="mt-0.5 text-[11px] text-slate-400">{r.approver_name}</div>}
-        </div>
-      ),
+      render: (r) => {
+        const p = progress.get(r.id);
+        return (
+          <div className="flex flex-col items-start gap-1">
+            <StatusBadge value={r.status} labels={APPROVAL_STATUS_LABELS} />
+            {r.status === 'pending' && p && p.status === 'pending' && (
+              <span className="text-[11px] leading-tight whitespace-nowrap text-slate-500">
+                Bước {p.current_step}/{p.total_steps}
+                {p.step_name ? ` · chờ ${p.step_name}` : ''}
+              </span>
+            )}
+            {r.status !== 'pending' && r.approver_name && <span className="text-[11px] whitespace-nowrap text-slate-400">bởi {r.approver_name}</span>}
+          </div>
+        );
+      },
     },
     {
       key: 'actions',
       header: '',
       align: 'right',
       render: (r) => {
-        if (r.status === 'pending' && decidable.has(r.id)) {
-          return <ApprovalButtons endpoint={`/api/leave-requests/${r.id}/approve`} />;
-        }
         const isOwner = r.employee_id === user.employee_id;
         const cancellable =
           r.status === 'pending' ? isOwner || isManager : r.status === 'approved' && (isManager || (isOwner && r.start_date > today));
-        return cancellable ? (
-          <ActionButton endpoint={`/api/leave-requests/${r.id}/cancel`} confirmMessage="Hủy đơn nghỉ phép này?">
-            Hủy
-          </ActionButton>
-        ) : null;
+        const canDecide = r.status === 'pending' && decidable.has(r.id);
+        return (
+          <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+            {canDecide && <ApprovalButtons endpoint={`/api/leave-requests/${r.id}/approve`} />}
+            <ActionMenu
+              items={[
+                { kind: 'link', label: 'Xem chi tiết', icon: 'view', href: `/leave/${r.id}` },
+                cancellable && { kind: 'separator' },
+                cancellable && {
+                  kind: 'action',
+                  label: 'Hủy đơn',
+                  icon: 'close',
+                  danger: true,
+                  endpoint: `/api/leave-requests/${r.id}/cancel`,
+                  confirmTitle: 'Hủy đơn nghỉ phép',
+                  confirmMessage:
+                    r.status === 'approved'
+                      ? `Đơn nghỉ ${dayLabel(r.start_date)} đã được duyệt. Sau khi hủy, số ngày phép sẽ được hoàn lại vào quỹ phép của nhân viên.`
+                      : `Đơn nghỉ ${dayLabel(r.start_date)} sẽ bị hủy và không tiếp tục quy trình phê duyệt.`,
+                  confirmLabel: 'Hủy đơn',
+                },
+              ]}
+            />
+          </div>
+        );
       },
     },
   );
