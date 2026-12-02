@@ -10,3 +10,5 @@ public/uploads
 
 # File sinh ra khi chay (phieu luong PDF...)
 storage/
+# Thu muc mau bao cao va file bao cao do an (chi o goc du an)
+/reports/
