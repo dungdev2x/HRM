@@ -1,6 +1,5 @@
 import 'server-only';
 import path from 'node:path';
-import pdfmake from 'pdfmake';
 import type { Alignment, Content, ContentTable, TDocumentDefinitions } from 'pdfmake/interfaces';
 
 /**
@@ -11,10 +10,30 @@ import type { Alignment, Content, ContentTable, TDocumentDefinitions } from 'pdf
  */
 
 const FONT_DIR = path.join(process.cwd(), 'node_modules', 'pdfmake', 'build', 'fonts', 'Roboto');
-let fontsReady = false;
 
-function ensureFonts(): void {
-  if (fontsReady) return;
+type PdfMake = typeof import('pdfmake');
+let pdfmakeReady: Promise<PdfMake> | null = null;
+
+/**
+ * Nap pdfmake khi thuc su tao PDF (khong nap luc import module).
+ * Tren moi truong serverless (Vercel), neu pdfmake loi khi khoi tao thi chi rieng thao tac xuat PDF bao loi,
+ * cac trang / API chi tinh co import file nay (vd xuat Excel, mau van ban) van chay binh thuong.
+ */
+function loadPdfMake(): Promise<PdfMake> {
+  pdfmakeReady ??= import('pdfmake')
+    .then((m) => {
+      const pdfmake = ((m as { default?: PdfMake }).default ?? m) as PdfMake;
+      setupFonts(pdfmake);
+      return pdfmake;
+    })
+    .catch((err: unknown) => {
+      pdfmakeReady = null; // cho phep thu lai lan sau
+      throw err;
+    });
+  return pdfmakeReady;
+}
+
+function setupFonts(pdfmake: PdfMake): void {
   pdfmake.setFonts({
     Roboto: {
       normal: path.join(FONT_DIR, 'Roboto-Regular.ttf'),
@@ -26,12 +45,11 @@ function ensureFonts(): void {
   // Chi cho phep doc file font cuc bo, chan tai URL tu xa
   pdfmake.setLocalAccessPolicy((p: string) => path.resolve(p).startsWith(FONT_DIR));
   pdfmake.setUrlAccessPolicy(() => false);
-  fontsReady = true;
 }
 
 /** Tao PDF tu document definition tuy y cua pdfmake */
 export async function buildPdf(doc: TDocumentDefinitions): Promise<Buffer> {
-  ensureFonts();
+  const pdfmake = await loadPdfMake();
   const out = pdfmake.createPdf({
     pageSize: 'A4',
     pageMargins: [36, 40, 36, 40],
