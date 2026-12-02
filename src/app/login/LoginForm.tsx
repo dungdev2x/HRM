@@ -229,7 +229,7 @@ export function LoginForm({ next, showDemoAccounts = false }: { next: string; sh
 
       {showDemoAccounts && (
         <div className="rounded-xl border border-dashed border-slate-300 p-4">
-          <p className="text-xs font-medium text-slate-500">Dùng thử nhanh — chọn vai trò để điền sẵn tài khoản</p>
+          <p className="text-xs font-medium text-slate-500">Tài khoản trải nghiệm: chọn vai trò để đăng nhập nhanh</p>
           <div className="mt-3 grid grid-cols-5 gap-1.5">
             {DEMO_ACCOUNTS.map((a) => {
               const active = email === a.email;

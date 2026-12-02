@@ -3,6 +3,7 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '@/components/layout/icons';
 import { useTours } from './TourProvider';
 
@@ -65,29 +66,57 @@ export function TourMenu() {
         </MenuItems>
       </Menu>
 
-      {showPrompt && !activeKey && (
-        <div className="fixed right-4 bottom-4 z-50 w-80 rounded-xl border border-slate-200 bg-white p-4 shadow-xl" role="status">
-          <p className="font-semibold text-slate-900">Bạn mới dùng hệ thống hoặc vừa có vai trò mới?</p>
-          <p className="mt-1 text-sm text-slate-600">
-            Có {pending.length} hướng dẫn ngắn dành cho bạn, giải thích các luồng công việc chính.
-          </p>
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                dismissPrompt();
-                start(pending[0].key);
-              }}
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              Bắt đầu hướng dẫn
-            </button>
-            <button type="button" onClick={dismissPrompt} className="rounded-md px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100">
-              Để sau
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Portal ra <body>: thanh tren cung co backdrop-blur tao khung chua cho phan tu fixed,
+          neu render ben trong thi hop bi dinh vao header (lech len tren, mat mot nua) */}
+      {showPrompt &&
+        !activeKey &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed right-4 bottom-4 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+            role="dialog"
+            aria-labelledby="tour-prompt-title"
+          >
+            <div className="h-1 bg-gradient-to-r from-brand-500 to-brand-600" aria-hidden="true" />
+            <div className="flex gap-3 p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700" aria-hidden="true">
+                <Icon name="question" className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p id="tour-prompt-title" className="font-semibold text-slate-900">
+                  Xem hướng dẫn nhanh?
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  Có {pending.length} hướng dẫn ngắn theo vai trò của bạn, giải thích các luồng công việc chính.
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissPrompt();
+                      start(pending[0].key);
+                    }}
+                    className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
+                  >
+                    Bắt đầu hướng dẫn
+                  </button>
+                  <button type="button" onClick={dismissPrompt} className="rounded-md px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100">
+                    Để sau
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={dismissPrompt}
+                className="-mt-1 -mr-1 h-7 w-7 shrink-0 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Đóng"
+              >
+                ✕
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

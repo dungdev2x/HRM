@@ -3,9 +3,9 @@ import { ThemeModeToggle } from '@/components/providers/ThemeModeToggle';
 import { getAppearance } from '@/services/appearance.service';
 
 const HIGHLIGHTS: string[] = [
-  'Chấm công web, lịch ca kéo-thả, nghỉ phép duyệt nhiều cấp',
-  'Tính lương tự động: bảo hiểm, thuế TNCN, phiếu lương PDF',
-  'Báo cáo theo vai trò, xuất Excel / PDF chỉ một cú bấm',
+  'Chấm công trực tuyến, quản lý ca làm việc và phê duyệt nghỉ phép đa cấp',
+  'Tính lương tự động, tuân thủ quy định BHXH và thuế TNCN hiện hành',
+  'Báo cáo phân tích theo thời gian thực, kết xuất Excel và PDF',
 ];
 
 /** Trong bang thuong hieu luon la nen mau dam -> giu "white" la trang that ca o che do toi */
@@ -37,7 +37,7 @@ function ProductPreview() {
       <div className="absolute top-6 right-0 left-8 rounded-2xl bg-white/12 p-5 ring-1 ring-white/25 backdrop-blur-md">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs text-white/70">Tỉ lệ đi làm đúng giờ</p>
+            <p className="text-xs text-white/70">Tỷ lệ chuyên cần tháng này</p>
             <p className="mt-1 text-3xl font-semibold tracking-tight text-white">96,4%</p>
           </div>
           <span className="rounded-full bg-[#34d399]/20 px-2 py-0.5 text-xs font-medium text-[#d1fae5] ring-1 ring-[#6ee7b7]/40">+3,1%</span>
@@ -71,7 +71,7 @@ function ProductPreview() {
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ecfdf5] text-[#059669]">
           <CheckIcon />
         </span>
-        <span className="text-xs font-medium text-[#252a37]">Đơn nghỉ phép đã được duyệt</span>
+        <span className="text-xs font-medium text-[#252a37]">Đơn nghỉ phép đã được phê duyệt</span>
       </div>
     </div>
   );
@@ -126,11 +126,14 @@ export async function AuthCard({
         <div className="relative flex flex-1 items-center px-10 py-6 xl:px-14">
           <div className="mx-auto w-full max-w-xl">
             <h2 className="text-4xl leading-[1.15] font-semibold tracking-tight xl:text-[2.75rem]">
-              Quản lý nhân sự
+              Nền tảng quản trị
               <br />
-              <span className="text-white/75">gọn trong một nơi.</span>
+              <span className="text-white/75">nhân sự toàn diện.</span>
             </h2>
-            <ul className="mt-7 space-y-3">
+            <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-white/75">
+              Số hóa toàn bộ quy trình nhân sự trên một hệ thống thống nhất và bảo mật, từ tuyển dụng, chấm công, tính lương đến đánh giá hiệu suất.
+            </p>
+            <ul className="mt-6 space-y-3">
               {HIGHLIGHTS.map((h) => (
                 <li key={h} className="flex items-start gap-3 text-[15px] text-white/85">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/30">
@@ -154,7 +157,7 @@ export async function AuthCard({
             <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
               <path fillRule="evenodd" d="M10 1.9 3.5 4.5v4.9c0 4.1 2.8 7.6 6.5 8.7 3.7-1.1 6.5-4.6 6.5-8.7V4.5L10 1.9Z" clipRule="evenodd" />
             </svg>
-            Hỗ trợ xác thực 2 bước
+            Bảo mật với xác thực hai lớp (2FA)
           </span>
         </div>
       </section>

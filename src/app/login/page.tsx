@@ -10,7 +10,7 @@ const SHOW_DEMO_ACCOUNTS = process.env.NEXT_PUBLIC_DEMO_ACCOUNTS !== 'false';
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   return (
-    <AuthCard title="Đăng nhập" subtitle="Chào mừng trở lại! Nhập tài khoản để tiếp tục.">
+    <AuthCard title="Đăng nhập" subtitle="Đăng nhập bằng tài khoản được cấp để truy cập hệ thống.">
       <LoginForm next={next && next.startsWith('/') ? next : '/'} showDemoAccounts={SHOW_DEMO_ACCOUNTS} />
     </AuthCard>
   );
