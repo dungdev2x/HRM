@@ -4,6 +4,7 @@ import { NotFoundError } from '@/lib/errors';
 import { scopeCondition, type AccessScope } from '@/lib/scope';
 import type { LeaveBalance, LeaveBalanceWithNames, LeaveType, Paginated } from '@/types';
 import type { LeaveBalanceInput, LeaveBalanceUpdateInput } from '@/validations/leave';
+import { ensurePolicyBalance, policyLeaveTypeIds, rolloverYear } from './leave-policy.service';
 import { ANNUAL_LEAVE_CODE } from './leave-type.service';
 
 const SELECT_BALANCE = `
@@ -105,6 +106,15 @@ export async function ensureBalance(
     conn,
   );
   if (existing) return existing;
+  // Loai phep co chinh sach (vd phep nam theo luat): tinh theo bo may chinh sach
+  if (await ensurePolicyBalance(employeeId, leaveTypeId, year, conn)) {
+    const created = await queryOne<LeaveBalance>(
+      'SELECT * FROM leave_balances WHERE employee_id = ? AND leave_type_id = ? AND year = ?',
+      [employeeId, leaveTypeId, year],
+      conn,
+    );
+    if (created) return created;
+  }
   const type = await queryOne<LeaveType>('SELECT * FROM leave_types WHERE id = ?', [leaveTypeId], conn);
   const emp = await queryOne<BalanceEmployee>('SELECT id, hire_date FROM employees WHERE id = ?', [employeeId], conn);
   if (!type || !emp) throw new NotFoundError('Nhân viên hoặc loại phép');
@@ -151,8 +161,15 @@ export async function initializeYearBalances(year: number): Promise<InitializeBa
      WHERE deleted_at IS NULL AND status NOT IN ('resigned','terminated') AND YEAR(hire_date) <= ?`,
     [year],
   );
-  const types = await query<LeaveType>('SELECT * FROM leave_types WHERE is_active = 1 AND days_per_year > 0');
+  const allTypes = await query<LeaveType>('SELECT * FROM leave_types WHERE is_active = 1 AND days_per_year > 0');
+  // Loai phep co chinh sach: ket chuyen tu nam truoc + tinh theo chinh sach (idempotent)
+  const policyTypeIds = new Set(await policyLeaveTypeIds());
+  const types = allTypes.filter((t) => !policyTypeIds.has(t.id));
   let count = 0;
+  for (const type of allTypes.filter((t) => policyTypeIds.has(t.id))) {
+    await rolloverYear(type.id, year - 1);
+    count += employees.length;
+  }
   for (const emp of employees) {
     for (const type of types) {
       const entitled = computeEntitlement(type, emp.hire_date, year);

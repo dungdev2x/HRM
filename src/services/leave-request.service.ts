@@ -12,6 +12,7 @@ import type { ApprovalDecisionResult } from '@/types/approval';
 import type { LeaveRequestInput } from '@/validations/leave';
 import { cancelApproval, decideApproval, startApproval } from './approval-engine.service';
 import { adjustUsedDays, ensureBalance } from './leave-balance.service';
+import { getLeaveUsageRule } from './leave-policy.service';
 import { getLeaveType } from './leave-type.service';
 
 /** Ma loai nghi bu (quy doi tu lam them gio ngay nghi / le) */
@@ -125,8 +126,17 @@ export async function createLeaveRequest(employeeId: number, input: LeaveRequest
     );
     const remaining =
       Number(balance.entitled_days) + Number(balance.carried_over_days) + Number(balance.adjustment_days) - Number(balance.used_days) - pendingDays;
-    if (totalDays > remaining) {
-      throw new AppError(`Không đủ ngày phép: còn ${Math.max(0, remaining)} ngày (đã trừ đơn chờ duyệt), yêu cầu ${totalDays} ngày`, 422, {
+    // Chinh sach phep nam: khoa phep trong thoi gian thu viec / cho phep ung truoc (so du am)
+    const rule = await getLeaveUsageRule(employeeId, type.id, year);
+    if (rule.lockedUntil && input.start_date <= rule.lockedUntil) {
+      const [y, m, d] = rule.lockedUntil.split('-');
+      throw new AppError(`Theo chính sách, phép năm chỉ được sử dụng sau thời gian thử việc (kết thúc ngày ${d}/${m}/${y})`, 422, {
+        start_date: ['Ngày nghỉ nằm trong thời gian thử việc'],
+      });
+    }
+    if (totalDays > remaining + rule.negativeLimit) {
+      const borrow = rule.negativeLimit > 0 ? `, được ứng trước tối đa ${rule.negativeLimit} ngày` : '';
+      throw new AppError(`Không đủ ngày phép: còn ${Math.max(0, remaining)} ngày (đã trừ đơn chờ duyệt${borrow}), yêu cầu ${totalDays} ngày`, 422, {
         leave_type_id: [`Số ngày phép còn lại: ${Math.max(0, remaining)}`],
       });
     }
