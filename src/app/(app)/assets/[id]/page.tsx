@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
-import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { ModalForm } from '@/components/ui/ModalForm';
@@ -68,10 +67,21 @@ export default async function AssetDetailPage({ params }: { params: PageParams }
                   submitLabel="Thu hồi"
                 />
               )}
-              <LinkButton href={`/assets/${asset.id}/edit`} variant="secondary">
-                Sửa
-              </LinkButton>
-              {asset.status !== 'assigned' && <DeleteButton endpoint={`/api/assets/${asset.id}`} redirectTo="/assets" />}
+              <ActionMenu
+                variant="button"
+                label="Thao tác"
+                items={[
+                  { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/assets/${asset.id}/edit` },
+                  { kind: 'separator' },
+                  asset.status !== 'assigned' && {
+                    kind: 'delete',
+                    endpoint: `/api/assets/${asset.id}`,
+                    redirectTo: '/assets',
+                    confirmTitle: 'Xóa tài sản',
+                    confirmMessage: `Tài sản “${asset.asset_code} · ${asset.name}” sẽ bị xóa vĩnh viễn cùng lịch sử cấp phát. Thao tác này không thể hoàn tác.`,
+                  },
+                ]}
+              />
             </>
           )
         }

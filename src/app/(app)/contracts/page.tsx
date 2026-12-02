@@ -1,6 +1,7 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
 import Link from 'next/link';
 import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -87,9 +88,12 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pa
       align: 'right',
       render: (r) =>
         r.status !== 'terminated' ? (
-          <LinkButton href={`/contracts/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
+          <ActionMenu
+            items={[
+              { kind: 'link', label: 'Xem chi tiết', icon: 'view', href: `/contracts/${r.id}` },
+              { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/contracts/${r.id}/edit` },
+            ]}
+          />
         ) : null,
     });
   }
@@ -104,7 +108,13 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pa
             <ExportButtons endpoint="/api/exports/contracts" params={sp} />
             {canManage && (
             <>
-              <ActionButton endpoint="/api/contracts/refresh-status" size="md" confirmMessage="Cập nhật trạng thái các hợp đồng đã hết hạn?">
+              <ActionButton
+                endpoint="/api/contracts/refresh-status"
+                size="md"
+                confirmTitle="Cập nhật hợp đồng hết hạn"
+                confirmMessage="Hệ thống sẽ chuyển các hợp đồng đã quá ngày kết thúc sang trạng thái hết hạn."
+                confirmLabel="Cập nhật"
+              >
                 Cập nhật HĐ hết hạn
               </ActionButton>
               <LinkButton href="/contracts/new">+ Tạo hợp đồng</LinkButton>

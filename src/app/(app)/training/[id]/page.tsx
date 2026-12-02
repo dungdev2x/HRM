@@ -1,7 +1,6 @@
-import Link from 'next/link';
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
-import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { EntityForm } from '@/components/ui/EntityForm';
@@ -44,7 +43,9 @@ export default async function CourseDetailPage({ params }: { params: PageParams 
                 endpoint={`/api/training-courses/${course.id}/register`}
                 variant="primary"
                 size="md"
-                confirmMessage="Đăng ký tham gia khóa học này?"
+                confirmTitle="Đăng ký khóa học"
+                confirmMessage={`Bạn sẽ được ghi danh vào khóa đào tạo “${course.title}”. Bạn có thể hủy đăng ký trước khi khóa học bắt đầu.`}
+                confirmLabel="Đăng ký"
               >
                 Đăng ký tham gia
               </ActionButton>
@@ -55,18 +56,29 @@ export default async function CourseDetailPage({ params }: { params: PageParams 
                 method="DELETE"
                 variant="danger"
                 size="md"
-                confirmMessage="Hủy đăng ký khóa học?"
+                confirmTitle="Hủy đăng ký khóa học"
+                confirmMessage={`Bạn sẽ bị rút khỏi danh sách học viên của khóa đào tạo “${course.title}”.`}
+                confirmLabel="Hủy đăng ký"
               >
                 Hủy đăng ký
               </ActionButton>
             )}
             {canManage && (
-              <>
-                <LinkButton href={`/training/${course.id}/edit`} variant="secondary">
-                  Sửa
-                </LinkButton>
-                <DeleteButton endpoint={`/api/training-courses/${course.id}`} redirectTo="/training" />
-              </>
+              <ActionMenu
+                variant="button"
+                label="Thao tác"
+                items={[
+                  { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/training/${course.id}/edit` },
+                  { kind: 'separator' },
+                  {
+                    kind: 'delete',
+                    endpoint: `/api/training-courses/${course.id}`,
+                    redirectTo: '/training',
+                    confirmTitle: 'Xóa khóa đào tạo',
+                    confirmMessage: `Khóa đào tạo “${course.title}” cùng danh sách học viên đã đăng ký sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                  },
+                ]}
+              />
             )}
           </>
         }
@@ -164,12 +176,19 @@ export default async function CourseDetailPage({ params }: { params: PageParams 
                     header: '',
                     align: 'right',
                     render: (r) => (
-                      <div className="flex justify-end gap-1">
-                        <Link href={`/training/enrollments/${r.id}`} className="rounded-md border border-slate-300 px-2.5 py-1 text-xs hover:bg-slate-50">
-                          Cập nhật
-                        </Link>
-                        <DeleteButton endpoint={`/api/training-enrollments/${r.id}`} />
-                      </div>
+                      <ActionMenu
+                        items={[
+                          { kind: 'link', label: 'Cập nhật kết quả', icon: 'edit', href: `/training/enrollments/${r.id}` },
+                          { kind: 'separator' },
+                          {
+                            kind: 'delete',
+                            endpoint: `/api/training-enrollments/${r.id}`,
+                            label: 'Xóa khỏi khóa học',
+                            confirmTitle: 'Xóa học viên khỏi khóa học',
+                            confirmMessage: `${r.employee_name} sẽ bị xóa khỏi danh sách học viên cùng điểm số và đánh giá đã ghi nhận. Thao tác này không thể hoàn tác.`,
+                          },
+                        ]}
+                      />
                     ),
                   },
                 ]}

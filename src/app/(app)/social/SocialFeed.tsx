@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { apiRequest } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/format';
 import {
@@ -34,6 +35,7 @@ export interface SocialFeedProps {
 
 /** Bang tin: soan bai + danh sach bai + "Xem them" */
 export function SocialFeed({ initial, scope, canManage, userName }: SocialFeedProps) {
+  const { toast } = useFeedback();
   const [posts, setPosts] = useState<FeedPost[]>(initial.posts);
   const [cursor, setCursor] = useState<number | null>(initial.next_cursor);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -44,7 +46,7 @@ export function SocialFeed({ initial, scope, canManage, userName }: SocialFeedPr
     const res = await apiRequest<FeedPage>(`/api/social/posts?scope=${scope}&cursor=${cursor}`);
     setLoadingMore(false);
     if (!res.success) {
-      window.alert(res.error);
+      toast(res.error, 'error');
       return;
     }
     setPosts((p) => [...p, ...res.data.posts.filter((n) => !p.some((x) => x.id === n.id))]);
@@ -202,6 +204,7 @@ function PostCard({
   onChange: (p: FeedPost) => void;
   onDeleted: (id: number) => void;
 }) {
+  const { confirm, toast } = useFeedback();
   const [busy, setBusy] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const system = post.author_user_id === null;
@@ -212,20 +215,26 @@ function PostCard({
     const res = await apiRequest<FeedPost>(`/api/social/posts/${post.id}/reactions`, 'POST', { reaction: post.my_reaction === r ? null : r });
     setBusy(false);
     if (res.success) onChange(res.data);
-    else window.alert(res.error);
+    else toast(res.error, 'error');
   }
 
   async function remove(): Promise<void> {
-    if (!window.confirm('Xóa bài viết này?')) return;
+    const ok = await confirm({
+      title: 'Xóa bài viết',
+      description: 'Bài viết cùng toàn bộ bình luận và lượt tương tác sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.',
+      confirmLabel: 'Xóa bài viết',
+      tone: 'danger',
+    });
+    if (!ok) return;
     const res = await apiRequest(`/api/social/posts/${post.id}`, 'DELETE');
     if (res.success) onDeleted(post.id);
-    else window.alert(res.error);
+    else toast(res.error, 'error');
   }
 
   async function togglePin(): Promise<void> {
     const res = await apiRequest(`/api/social/posts/${post.id}/pin`, 'POST', { is_pinned: !post.is_pinned });
     if (res.success) onChange({ ...post, is_pinned: !post.is_pinned });
-    else window.alert(res.error);
+    else toast(res.error, 'error');
   }
 
   const reactorTitle = (r: ReactionType): string => {
@@ -301,6 +310,7 @@ function PostCard({
 }
 
 function Comments({ post, onCountChange }: { post: FeedPost; onCountChange: (n: number) => void }) {
+  const { confirm, toast } = useFeedback();
   const [comments, setComments] = useState<SocialComment[] | null>(null);
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
@@ -322,7 +332,7 @@ function Comments({ post, onCountChange }: { post: FeedPost; onCountChange: (n: 
     const res = await apiRequest<SocialComment[]>(`/api/social/posts/${post.id}/comments`, 'POST', { content: text });
     setSaving(false);
     if (!res.success) {
-      window.alert(res.error);
+      toast(res.error, 'error');
       return;
     }
     setComments(res.data);
@@ -331,9 +341,16 @@ function Comments({ post, onCountChange }: { post: FeedPost; onCountChange: (n: 
   }
 
   async function remove(id: number): Promise<void> {
+    const ok = await confirm({
+      title: 'Xóa bình luận',
+      description: 'Bình luận sẽ bị xóa vĩnh viễn khỏi bài viết. Thao tác này không thể hoàn tác.',
+      confirmLabel: 'Xóa bình luận',
+      tone: 'danger',
+    });
+    if (!ok) return;
     const res = await apiRequest(`/api/social/comments/${id}`, 'DELETE');
     if (!res.success) {
-      window.alert(res.error);
+      toast(res.error, 'error');
       return;
     }
     const next = (comments ?? []).filter((c) => c.id !== id);

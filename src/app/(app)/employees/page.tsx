@@ -1,5 +1,6 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
 import Link from 'next/link';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -73,9 +74,12 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pa
       header: '',
       align: 'right',
       render: (r) => (
-        <LinkButton href={`/employees/${r.id}/edit`} variant="secondary" size="sm">
-          Sửa
-        </LinkButton>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Xem hồ sơ', icon: 'view', href: `/employees/${r.id}` },
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/employees/${r.id}/edit` },
+          ]}
+        />
       ),
     });
   }

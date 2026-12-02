@@ -4,6 +4,7 @@ import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { useTouchDrag } from '@/components/dnd/useTouchDrag';
 import { apiRequest } from '@/lib/client-api';
 import type { ScheduleCell, ScheduleShift, WeekSchedule } from '@/types/schedule';
@@ -45,6 +46,7 @@ function decode(raw: string): DragPayload | null {
  */
 export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; canEdit: boolean }) {
   const router = useRouter();
+  const { confirm } = useFeedback();
   const [cells, setCells] = useState<Record<string, ScheduleCell>>(schedule.cells);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [focusKey, setFocusKey] = useState<string | null>(null);
@@ -249,7 +251,15 @@ export function ScheduleBoard({ schedule, canEdit }: { schedule: WeekSchedule; c
   }
 
   async function copyPreviousWeek(): Promise<void> {
-    if (!window.confirm('Sao chép các ca điều chỉnh của tuần trước sang tuần này? Ca điều chỉnh hiện có trong tuần này sẽ bị thay thế.')) return;
+    if (
+      !(await confirm({
+        title: 'Sao chép lịch ca tuần trước',
+        description: 'Các ca điều chỉnh của tuần trước sẽ được sao chép sang tuần này. Ca điều chỉnh hiện có trong tuần này sẽ bị thay thế.',
+        confirmLabel: 'Sao chép',
+        tone: 'warning',
+      }))
+    )
+      return;
     setBusy(true);
     const res = await apiRequest<{ copied: number }>('/api/shift-schedule', 'POST', {
       action: 'copy_week',

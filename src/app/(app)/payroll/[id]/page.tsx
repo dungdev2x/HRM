@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { buttonClass } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -113,27 +114,17 @@ export default async function PayrollPeriodPage({ params, searchParams }: { para
           <>
             <StatusBadge value={period.status} labels={PAYROLL_PERIOD_STATUS_LABELS} />
             {editable && (
-              <ModalForm
-                triggerLabel="Sửa thông số"
-                triggerVariant="secondary"
-                title="Thông số kỳ lương"
-                description="Sau khi sửa, bấm “Tính lại lương” để áp dụng."
-                sections={payrollPeriodEditSections()}
-                initialValues={period as unknown as Record<string, unknown>}
-                endpoint={`/api/payroll-periods/${period.id}`}
-                method="PUT"
-              />
-            )}
-            {editable && (
               <ActionButton
                 endpoint={`/api/payroll-periods/${period.id}/calculate`}
                 variant="primary"
                 size="md"
+                confirmTitle={period.status === 'calculated' ? 'Tính lại lương' : 'Tính lương'}
                 confirmMessage={
                   period.status === 'calculated'
-                    ? 'Tính lại lương sẽ xóa và tạo lại toàn bộ phiếu lương của kỳ này. Tiếp tục?'
-                    : 'Tính lương cho toàn bộ nhân viên trong kỳ?'
+                    ? `Toàn bộ phiếu lương của kỳ “${period.name}” sẽ được xóa và tạo lại từ dữ liệu chấm công, nghỉ phép, phụ cấp hiện tại. Các khoản điều chỉnh thủ công được giữ nguyên.`
+                    : `Hệ thống sẽ tính lương cho toàn bộ nhân viên trong kỳ “${period.name}” dựa trên dữ liệu chấm công, nghỉ phép và phụ cấp.`
                 }
+                confirmLabel={period.status === 'calculated' ? 'Tính lại' : 'Tính lương'}
               >
                 {period.status === 'calculated' ? 'Tính lại lương' : 'Tính lương'}
               </ActionButton>
@@ -143,7 +134,10 @@ export default async function PayrollPeriodPage({ params, searchParams }: { para
                 endpoint={`/api/payroll-periods/${period.id}/approve`}
                 variant="success"
                 size="md"
-                confirmMessage="Duyệt bảng lương? Sau khi duyệt sẽ không thể tính lại."
+                confirmTitle="Duyệt bảng lương"
+                confirmMessage={`Bảng lương kỳ “${period.name}” sẽ được duyệt và khóa lại. Sau khi duyệt, không thể tính lại hoặc điều chỉnh phiếu lương.`}
+                confirmLabel="Duyệt"
+                tone="success"
               >
                 Duyệt bảng lương
               </ActionButton>
@@ -153,7 +147,10 @@ export default async function PayrollPeriodPage({ params, searchParams }: { para
                 endpoint={`/api/payroll-periods/${period.id}/pay`}
                 variant="success"
                 size="md"
-                confirmMessage="Xác nhận đã chi trả lương cho toàn bộ nhân viên?"
+                confirmTitle="Xác nhận chi trả lương"
+                confirmMessage={`Kỳ lương “${period.name}” sẽ được ghi nhận là đã chi trả cho toàn bộ nhân viên. Hãy chắc chắn rằng lệnh chuyển khoản đã được thực hiện.`}
+                confirmLabel="Xác nhận đã chi trả"
+                tone="success"
               >
                 Xác nhận đã chi trả
               </ActionButton>
@@ -162,10 +159,33 @@ export default async function PayrollPeriodPage({ params, searchParams }: { para
               <ActionButton
                 endpoint={`/api/payroll-periods/${period.id}/email`}
                 size="md"
-                confirmMessage="Gửi phiếu lương PDF qua email cho toàn bộ nhân viên có email trong hồ sơ?"
+                confirmTitle="Gửi phiếu lương qua email"
+                confirmMessage={`Phiếu lương PDF kỳ “${period.name}” sẽ được gửi tới email của từng nhân viên có địa chỉ email trong hồ sơ.`}
+                confirmLabel="Gửi email"
               >
                 Gửi phiếu lương qua email
               </ActionButton>
+            )}
+            {editable && (
+              <ActionMenu
+                variant="button"
+                label="Thao tác"
+                items={[
+                  {
+                    kind: 'modal',
+                    label: 'Chỉnh sửa thông số',
+                    icon: 'edit',
+                    form: {
+                      title: 'Thông số kỳ lương',
+                      description: 'Sau khi sửa, bấm “Tính lại lương” để áp dụng.',
+                      sections: payrollPeriodEditSections(),
+                      initialValues: period as unknown as Record<string, unknown>,
+                      endpoint: `/api/payroll-periods/${period.id}`,
+                      method: 'PUT',
+                    },
+                  },
+                ]}
+              />
             )}
             {period.payslip_count > 0 && (
               <span className="relative" data-tour="payroll-bank-file">
@@ -322,7 +342,19 @@ export default async function PayrollPeriodPage({ params, searchParams }: { para
               key: 'actions',
               header: '',
               align: 'right',
-              render: (a) => (editable ? <DeleteButton endpoint={`/api/payroll-adjustments/${a.id}`} /> : null),
+              render: (a) =>
+                editable ? (
+                  <ActionMenu
+                    items={[
+                      {
+                        kind: 'delete',
+                        endpoint: `/api/payroll-adjustments/${a.id}`,
+                        confirmTitle: 'Xóa khoản điều chỉnh',
+                        confirmMessage: `Khoản điều chỉnh “${a.name}” của ${a.employee_name} sẽ bị xóa${period.status === 'calculated' ? ' và bảng lương sẽ được tính lại' : ''}. Thao tác này không thể hoàn tác.`,
+                      },
+                    ]}
+                  />
+                ) : null,
             },
           ]}
         />

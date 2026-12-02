@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -61,12 +61,22 @@ export default async function RolesPage() {
                 header: '',
                 align: 'right',
                 render: (r) => (
-                  <div className="flex justify-end gap-1">
-                    <LinkButton href={`/roles/${r.id}`} variant="secondary" size="sm">
-                      {canManage && r.code !== SUPER_ADMIN_ROLE ? 'Phân quyền' : 'Xem'}
-                    </LinkButton>
-                    {canManage && !r.is_system && r.user_count === 0 && <DeleteButton endpoint={`/api/roles/${r.id}`} />}
-                  </div>
+                  <ActionMenu
+                    items={[
+                      canManage && r.code !== SUPER_ADMIN_ROLE
+                        ? { kind: 'link', label: 'Phân quyền', icon: 'edit', href: `/roles/${r.id}` }
+                        : { kind: 'link', label: 'Xem chi tiết', icon: 'view', href: `/roles/${r.id}` },
+                      canManage && !r.is_system && r.user_count === 0 && { kind: 'separator' },
+                      canManage &&
+                        !r.is_system &&
+                        r.user_count === 0 && {
+                          kind: 'delete',
+                          endpoint: `/api/roles/${r.id}`,
+                          confirmTitle: 'Xóa vai trò',
+                          confirmMessage: `Vai trò “${r.name}” cùng toàn bộ cấu hình phân quyền sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                        },
+                    ]}
+                  />
                 ),
               },
             ]}

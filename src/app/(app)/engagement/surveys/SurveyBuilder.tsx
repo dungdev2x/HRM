@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { SelectField } from '@/components/ui/SelectField';
 import { apiRequest } from '@/lib/client-api';
 import {
@@ -58,6 +60,7 @@ const typeOptions = QUESTION_TYPES.map((t) => ({ value: t, label: QUESTION_TYPE_
 
 export function SurveyBuilder({ surveyId, initial, departments }: SurveyBuilderProps) {
   const router = useRouter();
+  const { confirm } = useFeedback();
   const [s, setS] = useState<BuilderSurvey>(initial);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -74,9 +77,19 @@ export function SurveyBuilder({ surveyId, initial, departments }: SurveyBuilderP
       return { ...prev, questions: qs };
     });
 
-  function applyTemplate(type: SurveyType): void {
+  async function applyTemplate(type: SurveyType): Promise<void> {
     const template = type === 'enps' ? ENPS_TEMPLATE : type === 'pulse' ? PULSE_TEMPLATE : null;
-    if (template && s.questions.some((q) => q.text.trim()) && !window.confirm('Thay danh sách câu hỏi hiện tại bằng câu hỏi mẫu?')) {
+    if (
+      template &&
+      s.questions.some((q) => q.text.trim()) &&
+      !(await confirm({
+        title: 'Dùng bộ câu hỏi mẫu',
+        description: `Danh sách câu hỏi hiện tại sẽ được thay bằng bộ câu hỏi mẫu “${SURVEY_TYPE_LABELS[type]}”. Nếu chọn Giữ nguyên, chỉ loại khảo sát được thay đổi.`,
+        confirmLabel: 'Thay bằng câu hỏi mẫu',
+        cancelLabel: 'Giữ nguyên',
+        tone: 'warning',
+      }))
+    ) {
       set('survey_type', type);
       return;
     }
@@ -124,7 +137,7 @@ export function SurveyBuilder({ surveyId, initial, departments }: SurveyBuilderP
               <button
                 key={t}
                 type="button"
-                onClick={() => applyTemplate(t)}
+                onClick={() => void applyTemplate(t)}
                 aria-pressed={s.survey_type === t}
                 className={`rounded-md border px-3 py-1.5 text-sm ${s.survey_type === t ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}
               >
@@ -158,13 +171,13 @@ export function SurveyBuilder({ surveyId, initial, departments }: SurveyBuilderP
           <label className="label" htmlFor="sv-start">
             Ngày bắt đầu
           </label>
-          <input id="sv-start" type="date" className="input" value={s.start_date} onChange={(e) => set('start_date', e.target.value)} />
+          <DatePicker id="sv-start" value={s.start_date} onChange={(v) => set('start_date', v)} clearable={false} />
         </div>
         <div>
           <label className="label" htmlFor="sv-end">
             Ngày kết thúc
           </label>
-          <input id="sv-end" type="date" className="input" value={s.end_date} onChange={(e) => set('end_date', e.target.value)} />
+          <DatePicker id="sv-end" value={s.end_date} onChange={(v) => set('end_date', v)} min={s.start_date || undefined} clearable={false} />
         </div>
       </section>
 

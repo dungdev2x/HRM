@@ -1,5 +1,5 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -90,12 +90,18 @@ export default async function RewardsPage({ searchParams }: { searchParams: Page
       align: 'right',
       render: (r) =>
         r.payroll_period_id ? null : (
-          <div className="flex justify-end gap-1">
-            <LinkButton href={`/rewards/${r.id}/edit`} variant="secondary" size="sm">
-              Sửa
-            </LinkButton>
-            <DeleteButton endpoint={`/api/rewards/${r.id}`} />
-          </div>
+          <ActionMenu
+            items={[
+              { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/rewards/${r.id}/edit` },
+              { kind: 'separator' },
+              {
+                kind: 'delete',
+                endpoint: `/api/rewards/${r.id}`,
+                confirmTitle: r.record_type === 'reward' ? 'Xóa quyết định khen thưởng' : 'Xóa quyết định kỷ luật',
+                confirmMessage: `Quyết định “${r.title}”${r.decision_no ? ` (số ${r.decision_no})` : ''} của ${r.employee_name} sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+              },
+            ]}
+          />
         ),
     });
   }

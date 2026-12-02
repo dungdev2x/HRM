@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { apiRequest } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/format';
 import { KUDOS_EMOJIS, KUDOS_TAG_ICONS, KUDOS_TAG_LABELS, type KudosWithNames } from '@/types/engagement';
@@ -15,13 +16,6 @@ export function KudosCard({ kudos, canDelete }: { kudos: KudosWithNames; canDele
     setBusy(true);
     await apiRequest(`/api/kudos/${kudos.id}/react`, 'POST', { emoji });
     setBusy(false);
-    router.refresh();
-  }
-
-  async function remove(): Promise<void> {
-    if (!window.confirm('Xóa lời cảm ơn này?')) return;
-    const res = await apiRequest(`/api/kudos/${kudos.id}`, 'DELETE');
-    if (!res.success) window.alert(res.error);
     router.refresh();
   }
 
@@ -62,9 +56,16 @@ export function KudosCard({ kudos, canDelete }: { kudos: KudosWithNames; canDele
         })}
         <span className="ml-auto text-xs text-slate-400">{formatDateTime(kudos.created_at)}</span>
         {canDelete && (
-          <button type="button" onClick={remove} className="text-xs text-slate-400 hover:text-red-600">
-            Xóa
-          </button>
+          <ActionMenu
+            items={[
+              {
+                kind: 'delete',
+                endpoint: `/api/kudos/${kudos.id}`,
+                confirmTitle: 'Xóa lời cảm ơn',
+                confirmMessage: `Lời cảm ơn ${kudos.from_name} gửi tới ${kudos.to_name} sẽ bị gỡ khỏi bảng tin cùng các cảm xúc đã thả. Thao tác này không thể hoàn tác.`,
+              },
+            ]}
+          />
         )}
       </footer>
     </article>

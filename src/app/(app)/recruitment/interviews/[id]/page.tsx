@@ -1,9 +1,8 @@
 import { redirect } from 'next/navigation';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { EntityForm } from '@/components/ui/EntityForm';
-import { ModalForm } from '@/components/ui/ModalForm';
 import { DescriptionList } from '@/components/ui/misc';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { requirePageAccess } from '@/lib/auth';
@@ -38,21 +37,35 @@ export default async function InterviewDetailPage({ params }: { params: PagePara
         ]}
         actions={
           canManage && (
-            <>
-              <ModalForm
-                triggerLabel="Sửa lịch"
-                triggerVariant="secondary"
-                title="Sửa lịch phỏng vấn"
-                description={`${interview.candidate_name} · vòng ${interview.round}`}
-                sections={interviewFormSections(employees)}
-                initialValues={interview as unknown as Record<string, unknown>}
-                extraValues={{ candidate_id: interview.candidate_id }}
-                endpoint={`/api/interviews/${interview.id}`}
-                method="PUT"
-                submitLabel="Cập nhật lịch"
-              />
-              <DeleteButton endpoint={`/api/interviews/${interview.id}`} redirectTo={`/recruitment/candidates/${interview.candidate_id}`} />
-            </>
+            <ActionMenu
+              variant="button"
+              label="Thao tác"
+              items={[
+                {
+                  kind: 'modal',
+                  label: 'Sửa lịch phỏng vấn',
+                  icon: 'edit',
+                  form: {
+                    title: 'Sửa lịch phỏng vấn',
+                    description: `${interview.candidate_name} · vòng ${interview.round}`,
+                    sections: interviewFormSections(employees),
+                    initialValues: interview as unknown as Record<string, unknown>,
+                    extraValues: { candidate_id: interview.candidate_id },
+                    endpoint: `/api/interviews/${interview.id}`,
+                    method: 'PUT',
+                    submitLabel: 'Cập nhật lịch',
+                  },
+                },
+                { kind: 'separator' },
+                {
+                  kind: 'delete',
+                  endpoint: `/api/interviews/${interview.id}`,
+                  redirectTo: `/recruitment/candidates/${interview.candidate_id}`,
+                  confirmTitle: 'Xóa lịch phỏng vấn',
+                  confirmMessage: `Lịch phỏng vấn vòng ${interview.round} của ứng viên “${interview.candidate_name}” cùng kết quả đã ghi nhận sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                },
+              ]}
+            />
           )
         }
       />

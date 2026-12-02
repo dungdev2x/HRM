@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { apiRequest } from '@/lib/client-api';
 import { formatDate, formatMinutes, formatTime } from '@/lib/format';
 import { ATTENDANCE_STATUS_LABELS, type AttendanceRecord, type TodayAttendance } from '@/types';
@@ -35,6 +36,7 @@ function useClock(): string {
 /** The cham cong nhanh cho nhan vien (vao/ra ca) */
 export function CheckInWidget({ today, variant = 'card' }: CheckInWidgetProps) {
   const router = useRouter();
+  const { confirm } = useFeedback();
   const clock = useClock();
   const [loading, setLoading] = useState<'in' | 'out' | null>(null);
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
@@ -42,7 +44,17 @@ export function CheckInWidget({ today, variant = 'card' }: CheckInWidgetProps) {
   const shift = today.shift;
 
   async function submit(kind: 'in' | 'out') {
-    if (kind === 'out' && record?.check_out_at && !window.confirm('Bạn đã chấm công ra. Cập nhật lại giờ ra?')) return;
+    if (
+      kind === 'out' &&
+      record?.check_out_at &&
+      !(await confirm({
+        title: 'Cập nhật giờ ra',
+        description: `Bạn đã chấm công ra lúc ${formatTime(record.check_out_at)}. Giờ ra sẽ được cập nhật thành thời điểm hiện tại.`,
+        confirmLabel: 'Cập nhật giờ ra',
+        tone: 'warning',
+      }))
+    )
+      return;
     setLoading(kind);
     setMessage(null);
     const res = await apiRequest<AttendanceRecord>(`/api/attendance/${kind === 'in' ? 'check-in' : 'check-out'}`, 'POST', {});

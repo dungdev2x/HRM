@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { apiRequest } from '@/lib/client-api';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
 import { APPROVAL_REQUEST_TYPE_LABELS, type ApprovalInboxItem, type ApprovalRequestType } from '@/types/approval';
@@ -24,6 +25,7 @@ const keyOf = (i: Pick<ApprovalInboxItem, 'request_type' | 'request_id'>): strin
 /** Bang Hop duyet: chon nhieu don de duyet / tu choi cung luc */
 export function InboxTable({ items, decidableTypes }: InboxTableProps) {
   const router = useRouter();
+  const { confirm, prompt } = useFeedback();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
@@ -41,13 +43,25 @@ export function InboxTable({ items, decidableTypes }: InboxTableProps) {
     if (targets.length === 0) return;
     let rejectReason: string | null = null;
     if (decision === 'rejected') {
-      rejectReason = window.prompt(`Lý do từ chối ${targets.length} đơn:`);
+      rejectReason = await prompt({
+        title: targets.length > 1 ? `Từ chối ${targets.length} đơn` : 'Từ chối đơn',
+        description: 'Người gửi sẽ nhận được thông báo kèm lý do từ chối. Thao tác này không thể hoàn tác.',
+        label: 'Lý do từ chối',
+        placeholder: 'Nhập lý do từ chối',
+        required: true,
+        tone: 'danger',
+        confirmLabel: 'Từ chối',
+      });
       if (rejectReason === null) return;
-      if (!rejectReason.trim()) {
-        window.alert('Vui lòng nhập lý do từ chối');
-        return;
-      }
-    } else if (targets.length > 1 && !window.confirm(`Duyệt ${targets.length} đơn đã chọn?`)) {
+    } else if (
+      targets.length > 1 &&
+      !(await confirm({
+        title: `Duyệt ${targets.length} đơn`,
+        description: `${targets.length} đơn đã chọn sẽ được duyệt và chuyển sang bước tiếp theo (hoặc hoàn tất nếu là bước cuối).`,
+        confirmLabel: 'Duyệt',
+        tone: 'success',
+      }))
+    ) {
       return;
     }
     setBusy(true);

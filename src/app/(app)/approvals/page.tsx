@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -109,7 +109,18 @@ export default async function ApprovalsInboxPage({ searchParams }: { searchParam
                   align: 'right',
                   render: (d) =>
                     d.is_active && d.end_date >= today && (d.from_user_id === user.id || canManage) ? (
-                      <DeleteButton endpoint={`/api/approval-delegations/${d.id}`} label="Thu hồi" />
+                      <ActionMenu
+                        items={[
+                          {
+                            kind: 'delete',
+                            label: 'Thu hồi ủy quyền',
+                            icon: 'close',
+                            endpoint: `/api/approval-delegations/${d.id}`,
+                            confirmTitle: 'Thu hồi ủy quyền duyệt',
+                            confirmMessage: `${d.to_user_name ?? 'Người được ủy quyền'} sẽ không còn duyệt thay các đơn từ thời điểm này. Thao tác này không thể hoàn tác.`,
+                          },
+                        ]}
+                      />
                     ) : null,
                 },
               ]}

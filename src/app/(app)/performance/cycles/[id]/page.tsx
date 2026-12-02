@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
-import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { StatCard } from '@/components/ui/misc';
@@ -48,15 +48,28 @@ export default async function ReviewCycleDetailPage({ params, searchParams }: { 
                   endpoint={`/api/review-cycles/${cycle.id}/generate`}
                   variant="primary"
                   size="md"
-                  confirmMessage="Tạo phiếu đánh giá cho tất cả nhân viên đang làm việc chưa có phiếu trong kỳ này?"
+                  confirmTitle="Tạo phiếu đánh giá"
+                  confirmMessage={`Hệ thống sẽ tạo phiếu đánh giá kỳ “${cycle.name}” cho tất cả nhân viên đang làm việc chưa có phiếu. Các phiếu đã có được giữ nguyên.`}
+                  confirmLabel="Tạo phiếu"
                 >
                   Tạo phiếu đánh giá cho tất cả nhân viên đang làm việc
                 </ActionButton>
               )}
-              <LinkButton href={`/performance/cycles/${cycle.id}/edit`} variant="secondary">
-                Sửa
-              </LinkButton>
-              <DeleteButton endpoint={`/api/review-cycles/${cycle.id}`} redirectTo="/performance" />
+              <ActionMenu
+                variant="button"
+                label="Thao tác"
+                items={[
+                  { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/performance/cycles/${cycle.id}/edit` },
+                  { kind: 'separator' },
+                  {
+                    kind: 'delete',
+                    endpoint: `/api/review-cycles/${cycle.id}`,
+                    redirectTo: '/performance',
+                    confirmTitle: 'Xóa kỳ đánh giá',
+                    confirmMessage: `Kỳ đánh giá “${cycle.name}” cùng các phiếu đánh giá liên quan sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                  },
+                ]}
+              />
             </>
           )
         }

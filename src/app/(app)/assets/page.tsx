@@ -1,6 +1,6 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -75,12 +75,19 @@ export default async function AssetsPage({ searchParams }: { searchParams: PageS
         header: '',
         align: 'right',
         render: (r) => (
-          <div className="flex justify-end gap-1">
-            <LinkButton href={`/assets/${r.id}/edit`} variant="secondary" size="sm">
-              Sửa
-            </LinkButton>
-            {r.status !== 'assigned' && <DeleteButton endpoint={`/api/assets/${r.id}`} />}
-          </div>
+          <ActionMenu
+            items={[
+              { kind: 'link', label: 'Xem chi tiết', icon: 'view', href: `/assets/${r.id}` },
+              { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/assets/${r.id}/edit` },
+              { kind: 'separator' },
+              r.status !== 'assigned' && {
+                kind: 'delete',
+                endpoint: `/api/assets/${r.id}`,
+                confirmTitle: 'Xóa tài sản',
+                confirmMessage: `Tài sản “${r.asset_code} · ${r.name}” sẽ bị xóa vĩnh viễn cùng lịch sử cấp phát. Thao tác này không thể hoàn tác.`,
+              },
+            ]}
+          />
         ),
       },
     );

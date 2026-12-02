@@ -64,7 +64,7 @@ export default async function AdjustmentsPage({ searchParams }: { searchParams: 
         }
         if (r.employee_id === user.employee_id) {
           return (
-            <ActionButton endpoint={`/api/attendance-adjustments/${r.id}/cancel`} confirmMessage="Hủy đơn giải trình này?">
+            <ActionButton endpoint={`/api/attendance-adjustments/${r.id}/cancel`} confirmTitle="Hủy đơn giải trình" confirmMessage="Đơn giải trình sẽ bị hủy và không được gửi đi duyệt nữa. Thao tác này không thể hoàn tác." confirmLabel="Hủy đơn" tone="danger">
               Hủy
             </ActionButton>
           );

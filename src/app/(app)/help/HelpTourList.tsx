@@ -2,15 +2,24 @@
 
 import { useRouter } from 'next/navigation';
 import { useTours } from '@/components/tour/TourProvider';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { apiRequest } from '@/lib/client-api';
 
 /** Danh sach tour tren trang Tro giup, kem nut bat dau */
 export function HelpTourList() {
   const { tours, start } = useTours();
   const router = useRouter();
+  const { confirm } = useFeedback();
 
   async function resetAll(): Promise<void> {
-    if (!window.confirm('Đánh dấu tất cả hướng dẫn là chưa xem?')) return;
+    if (
+      !(await confirm({
+        title: 'Đặt lại hướng dẫn',
+        description: 'Tất cả hướng dẫn sẽ được đánh dấu là chưa xem và tự hiển thị lại khi bạn mở các trang tương ứng.',
+        confirmLabel: 'Đặt lại',
+      }))
+    )
+      return;
     await apiRequest('/api/tours/progress', 'DELETE');
     router.refresh();
   }

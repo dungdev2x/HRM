@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -64,12 +64,19 @@ export default async function ReportsPage() {
                   header: '',
                   align: 'right',
                   render: (r) => (
-                    <div className="flex justify-end gap-1">
-                      <LinkButton href={`/reports/${r.id}`} variant="secondary" size="sm">
-                        Xem
-                      </LinkButton>
-                      {canEditReport(r, user) && <DeleteButton endpoint={`/api/saved-reports/${r.id}`} />}
-                    </div>
+                    <ActionMenu
+                      items={[
+                        { kind: 'link', label: 'Xem báo cáo', icon: 'view', href: `/reports/${r.id}` },
+                        canEditReport(r, user) && { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/reports/${r.id}/edit` },
+                        canEditReport(r, user) && { kind: 'separator' },
+                        canEditReport(r, user) && {
+                          kind: 'delete',
+                          endpoint: `/api/saved-reports/${r.id}`,
+                          confirmTitle: 'Xóa báo cáo',
+                          confirmMessage: `Báo cáo “${r.name}” cùng bộ lọc đã lưu sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                        },
+                      ]}
+                    />
                   ),
                 },
               ]}

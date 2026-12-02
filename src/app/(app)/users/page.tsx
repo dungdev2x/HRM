@@ -1,5 +1,5 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, BooleanBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -67,12 +67,18 @@ export default async function UsersPage({ searchParams }: { searchParams: PageSe
               header: '',
               align: 'right',
               render: (r) => (
-                <div className="flex justify-end gap-1">
-                  <LinkButton href={`/users/${r.id}/edit`} variant="secondary" size="sm">
-                    Sửa
-                  </LinkButton>
-                  {r.id !== me.id && <DeleteButton endpoint={`/api/users/${r.id}`} />}
-                </div>
+                <ActionMenu
+                  items={[
+                    { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/users/${r.id}/edit` },
+                    r.id !== me.id && { kind: 'separator' },
+                    r.id !== me.id && {
+                      kind: 'delete',
+                      endpoint: `/api/users/${r.id}`,
+                      confirmTitle: 'Xóa tài khoản người dùng',
+                      confirmMessage: `Tài khoản “${r.email}” sẽ bị xóa và không thể đăng nhập vào hệ thống. Thao tác này không thể hoàn tác.`,
+                    },
+                  ]}
+                />
               ),
             },
           ]}

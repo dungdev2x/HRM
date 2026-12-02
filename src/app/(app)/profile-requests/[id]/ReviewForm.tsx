@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { apiRequest } from '@/lib/client-api';
 
 export interface ReviewItem {
@@ -14,6 +15,7 @@ export interface ReviewItem {
 /** HR duyet de nghi: bo tick de chi duyet mot phan */
 export function ReviewForm({ requestId, items }: { requestId: number; items: ReviewItem[] }) {
   const router = useRouter();
+  const { confirm } = useFeedback();
   const [selected, setSelected] = useState<Set<string>>(() => new Set(items.map((i) => i.key)));
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -38,13 +40,25 @@ export function ReviewForm({ requestId, items }: { requestId: number; items: Rev
       setError('Chọn ít nhất một thay đổi để duyệt, hoặc bấm Từ chối');
       return;
     }
-    const msg =
+    const ok = await confirm(
       decision === 'approved'
-        ? selected.size < items.length
-          ? `Duyệt ${selected.size}/${items.length} thay đổi và cập nhật hồ sơ?`
-          : 'Duyệt toàn bộ và cập nhật hồ sơ nhân viên?'
-        : 'Từ chối đề nghị này?';
-    if (!window.confirm(msg)) return;
+        ? {
+            title: 'Duyệt đề nghị cập nhật hồ sơ',
+            description:
+              selected.size < items.length
+                ? `${selected.size}/${items.length} thay đổi được chọn sẽ được duyệt và cập nhật ngay vào hồ sơ nhân viên.`
+                : 'Toàn bộ thay đổi sẽ được duyệt và cập nhật ngay vào hồ sơ nhân viên.',
+            confirmLabel: 'Duyệt',
+            tone: 'success',
+          }
+        : {
+            title: 'Từ chối đề nghị cập nhật hồ sơ',
+            description: 'Đề nghị sẽ bị từ chối và hồ sơ nhân viên giữ nguyên. Người gửi sẽ nhận được thông báo kết quả.',
+            confirmLabel: 'Từ chối',
+            tone: 'danger',
+          },
+    );
+    if (!ok) return;
     setBusy(true);
     const res = await apiRequest(`/api/profile-requests/${requestId}/review`, 'POST', {
       decision,

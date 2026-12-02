@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -96,21 +96,35 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
                     </p>
                   </div>
                   {canManage && (
-                    <div className="flex gap-1">
-                      {state === 'draft' || state === 'scheduled' ? (
-                        <ActionButton endpoint={`/api/announcements/${a.id}/publish`} body={{ publish: true }} variant="success" confirmMessage="Đăng thông báo ngay?">
-                          Đăng
-                        </ActionButton>
-                      ) : (
-                        <ActionButton endpoint={`/api/announcements/${a.id}/publish`} body={{ publish: false }} confirmMessage="Gỡ thông báo về nháp?">
-                          Gỡ
-                        </ActionButton>
-                      )}
-                      <LinkButton href={`/announcements/${a.id}/edit`} variant="secondary" size="sm">
-                        Sửa
-                      </LinkButton>
-                      <DeleteButton endpoint={`/api/announcements/${a.id}`} />
-                    </div>
+                    <ActionMenu
+                      items={[
+                        state === 'draft' || state === 'scheduled'
+                          ? {
+                              kind: 'action',
+                              label: 'Đăng ngay',
+                              icon: 'send',
+                              endpoint: `/api/announcements/${a.id}/publish`,
+                              body: { publish: true },
+                              confirmTitle: 'Đăng thông báo',
+                              confirmMessage: 'Thông báo sẽ hiển thị ngay với người nhận và được gửi kèm thông báo đẩy.',
+                              confirmLabel: 'Đăng ngay',
+                            }
+                          : {
+                              kind: 'action',
+                              label: 'Gỡ về bản nháp',
+                              icon: 'refresh',
+                              endpoint: `/api/announcements/${a.id}/publish`,
+                              body: { publish: false },
+                              confirmTitle: 'Gỡ thông báo',
+                              confirmMessage: 'Thông báo sẽ ngừng hiển thị với người nhận và chuyển về trạng thái nháp. Bạn có thể đăng lại bất cứ lúc nào.',
+                              confirmLabel: 'Gỡ thông báo',
+                              tone: 'warning',
+                            },
+                        { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/announcements/${a.id}/edit` },
+                        { kind: 'separator' },
+                        { kind: 'delete', endpoint: `/api/announcements/${a.id}`, confirmTitle: 'Xóa thông báo', confirmMessage: `Thông báo “${a.title}” sẽ bị xóa vĩnh viễn và không thể khôi phục.` },
+                      ]}
+                    />
                   )}
                 </li>
               );

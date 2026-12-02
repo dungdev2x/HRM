@@ -1,4 +1,5 @@
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { BooleanBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -42,12 +43,18 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pag
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <LinkButton href={`/holidays/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
-          <DeleteButton endpoint={`/api/holidays/${r.id}`} />
-        </div>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/holidays/${r.id}/edit` },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/holidays/${r.id}`,
+              confirmTitle: 'Xóa ngày lễ',
+              confirmMessage: `Ngày lễ “${r.name}” sẽ bị xóa và không còn được loại trừ khi tính ngày công, ngày phép. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
       ),
     });
   }
@@ -63,7 +70,10 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pag
               <ActionButton
                 endpoint="/api/holidays/generate"
                 size="md"
-                promptMessage="Tạo các ngày lễ cố định (01/01, 30/04, 01/05, 02/09 và ngày liền kề) cho năm:"
+                promptTitle="Tạo ngày lễ cố định"
+                confirmMessage="Hệ thống sẽ tạo các ngày lễ cố định (01/01, 30/04, 01/05, 02/09 và ngày liền kề) cho năm được chọn."
+                promptMessage="Năm áp dụng"
+                confirmLabel="Tạo ngày lễ"
                 promptField="year"
                 promptRequired
               >

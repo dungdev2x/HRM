@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
@@ -43,12 +43,18 @@ export default async function EmployeeAllowancesPage({ searchParams }: { searchP
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <LinkButton href={`/payroll/allowances/employees/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
-          <DeleteButton endpoint={`/api/employee-allowances/${r.id}`} />
-        </div>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/payroll/allowances/employees/${r.id}/edit` },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/employee-allowances/${r.id}`,
+              confirmTitle: 'Xóa phụ cấp nhân viên',
+              confirmMessage: `Phụ cấp “${r.allowance_name}” của ${r.employee_name} sẽ bị xóa và không còn được tính vào các kỳ lương sau. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
       ),
     });
   }

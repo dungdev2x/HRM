@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Card } from '@/components/ui/Card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { ModalForm } from '@/components/ui/ModalForm';
@@ -40,7 +40,25 @@ export default async function EmployeeDocumentsPage({ params }: { params: PagePa
     { key: 'note', header: 'Ghi chú' },
   ];
   if (canManage) {
-    columns.push({ key: 'actions', header: '', align: 'right', render: (r) => <DeleteButton endpoint={`/api/employees/${e.id}/documents/${r.id}`} /> });
+    columns.push({
+      key: 'actions',
+      header: '',
+      align: 'right',
+      render: (r) => (
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Mở tài liệu', icon: 'view', href: r.file_url, external: true },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/employees/${e.id}/documents/${r.id}`,
+              confirmTitle: 'Xóa tài liệu',
+              confirmMessage: `Tài liệu “${r.title}” sẽ bị xóa khỏi hồ sơ nhân viên. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
+      ),
+    });
   }
 
   return (

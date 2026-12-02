@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, BooleanBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -73,12 +73,18 @@ export default async function DocumentTemplatesPage({ searchParams }: { searchPa
               header: '',
               align: 'right',
               render: (r) => (
-                <div className="flex justify-end gap-1">
-                  <LinkButton href={`/contracts/templates/${r.id}`} variant="secondary" size="sm">
-                    Sửa
-                  </LinkButton>
-                  <DeleteButton endpoint={`/api/document-templates/${r.id}`} />
-                </div>
+                <ActionMenu
+                  items={[
+                    { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/contracts/templates/${r.id}` },
+                    { kind: 'separator' },
+                    {
+                      kind: 'delete',
+                      endpoint: `/api/document-templates/${r.id}`,
+                      confirmTitle: 'Xóa mẫu văn bản',
+                      confirmMessage: `Mẫu “${r.name}” sẽ bị xóa vĩnh viễn và không thể dùng để tạo văn bản mới. Thao tác này không thể hoàn tác.`,
+                    },
+                  ]}
+                />
               ),
             },
           ]}

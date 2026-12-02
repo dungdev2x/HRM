@@ -1,5 +1,5 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
@@ -60,12 +60,18 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Page
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <LinkButton href={`/finance/budgets/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
-          <DeleteButton endpoint={`/api/department-budgets/${r.id}`} />
-        </div>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/finance/budgets/${r.id}/edit` },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/department-budgets/${r.id}`,
+              confirmTitle: 'Xóa ngân sách',
+              confirmMessage: `Ngân sách ${r.month ? `tháng ${r.month}/${r.year}` : `năm ${r.year}`} của ${r.department_name} sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
       ),
     },
   ];

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
@@ -118,7 +118,20 @@ export default async function BonusesPage({ searchParams }: { searchParams: Page
                 key: 'actions',
                 header: '',
                 align: 'right',
-                render: (r) => (r.status === 'draft' ? <DeleteButton endpoint={`/api/bonus-batches/${r.id}`} /> : null),
+                render: (r) => (
+                  <ActionMenu
+                    items={[
+                      { kind: 'link', label: 'Xem chi tiết', icon: 'view', href: `/payroll/bonuses/${r.id}` },
+                      { kind: 'separator' },
+                      r.status === 'draft' && {
+                        kind: 'delete',
+                        endpoint: `/api/bonus-batches/${r.id}`,
+                        confirmTitle: 'Xóa đợt thưởng',
+                        confirmMessage: `Đợt thưởng “${r.name}” sẽ bị xóa vĩnh viễn cùng toàn bộ khoản thưởng của nhân viên. Thao tác này không thể hoàn tác.`,
+                      },
+                    ]}
+                  />
+                ),
               },
             ]}
           />

@@ -1,5 +1,6 @@
 import { LineChart } from '@/components/charts/LineChart';
 import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -155,7 +156,9 @@ export default async function PointsPage() {
                             endpoint="/api/points/redeem"
                             body={{ reward_item_id: it.id }}
                             variant="primary"
-                            confirmMessage={`Đổi "${it.name}" với ${nf(it.points_cost)} điểm?`}
+                            confirmTitle="Đổi quà"
+                            confirmMessage={`Bạn sẽ dùng ${nf(it.points_cost)} điểm để đổi “${it.name}”. Yêu cầu sẽ được gửi tới bộ phận phụ trách để xử lý.`}
+                            confirmLabel="Đổi quà"
                           >
                             Đổi quà
                           </ActionButton>
@@ -185,9 +188,21 @@ export default async function PointsPage() {
                     align: 'right',
                     render: (r) =>
                       r.status === 'pending' ? (
-                        <ActionButton endpoint={`/api/points/redemptions/${r.id}`} method="DELETE" confirmMessage="Hủy yêu cầu và hoàn điểm?">
-                          Hủy
-                        </ActionButton>
+                        <ActionMenu
+                          items={[
+                            {
+                              kind: 'action',
+                              label: 'Hủy yêu cầu',
+                              icon: 'close',
+                              danger: true,
+                              endpoint: `/api/points/redemptions/${r.id}`,
+                              method: 'DELETE',
+                              confirmTitle: 'Hủy yêu cầu đổi quà',
+                              confirmMessage: `Yêu cầu đổi “${r.item_name}” sẽ bị hủy và ${nf(r.points_cost)} điểm được hoàn lại vào tài khoản của bạn.`,
+                              confirmLabel: 'Hủy yêu cầu',
+                            },
+                          ]}
+                        />
                       ) : null,
                   },
                 ]}

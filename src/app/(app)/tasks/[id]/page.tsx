@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Card } from '@/components/ui/Card';
-import { ModalForm } from '@/components/ui/ModalForm';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { DueLabel, PersonAvatar, PriorityBadge, TaskStatusBadge, taskFormSections } from '@/components/tasks/TaskBits';
 import { requirePageAccess } from '@/lib/auth';
@@ -37,29 +36,41 @@ export default async function TaskDetailPage({ params }: { params: PageParams })
         description={`#${t.id} · tạo ${formatDateTime(t.created_at)}`}
         breadcrumbs={[{ label: 'Công việc', href: '/tasks' }, { label: `#${t.id}` }]}
         actions={
-          <>
-            {t.permissions.can_edit && (
-              <ModalForm
-                triggerLabel="Sửa"
-                triggerVariant="secondary"
-                title="Sửa công việc"
-                sections={taskFormSections(assignees)}
-                initialValues={{
-                  title: t.title,
-                  description: t.description,
-                  priority: t.priority,
-                  assignee_id: t.assignee_id,
-                  start_date: t.start_date,
-                  due_date: t.due_date,
-                  progress: t.progress,
-                }}
-                endpoint={`/api/tasks/${t.id}`}
-                method="PUT"
-                submitLabel="Lưu thay đổi"
-              />
-            )}
-            {t.permissions.can_delete && <DeleteButton endpoint={`/api/tasks/${t.id}`} redirectTo="/tasks" />}
-          </>
+          <ActionMenu
+            variant="button"
+            label="Thao tác"
+            items={[
+              t.permissions.can_edit && {
+                kind: 'modal',
+                label: 'Chỉnh sửa',
+                icon: 'edit',
+                form: {
+                  title: 'Sửa công việc',
+                  sections: taskFormSections(assignees),
+                  initialValues: {
+                    title: t.title,
+                    description: t.description,
+                    priority: t.priority,
+                    assignee_id: t.assignee_id,
+                    start_date: t.start_date,
+                    due_date: t.due_date,
+                    progress: t.progress,
+                  },
+                  endpoint: `/api/tasks/${t.id}`,
+                  method: 'PUT',
+                  submitLabel: 'Lưu thay đổi',
+                },
+              },
+              { kind: 'separator' },
+              t.permissions.can_delete && {
+                kind: 'delete',
+                endpoint: `/api/tasks/${t.id}`,
+                redirectTo: '/tasks',
+                confirmTitle: 'Xóa công việc',
+                confirmMessage: `Công việc “${t.title}” cùng danh sách kiểm tra, bình luận và lịch sử hoạt động sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+              },
+            ]}
+          />
         }
       />
 

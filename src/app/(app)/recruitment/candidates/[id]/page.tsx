@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -81,15 +82,28 @@ export default async function CandidateDetailPage({ params }: { params: PagePara
                     body={{ stage: 'rejected' }}
                     variant="danger"
                     size="md"
-                    confirmMessage="Loại ứng viên này?"
+                    confirmTitle="Loại ứng viên"
+                    confirmMessage={`Ứng viên “${candidate.full_name}” sẽ được chuyển sang trạng thái bị loại và dừng quy trình tuyển dụng.`}
+                    confirmLabel="Loại ứng viên"
                   >
                     Loại
                   </ActionButton>
                 )}
-                <LinkButton href={`/recruitment/candidates/${candidate.id}/edit`} variant="secondary">
-                  Sửa
-                </LinkButton>
-                <DeleteButton endpoint={`/api/candidates/${candidate.id}`} redirectTo="/recruitment/candidates" />
+                <ActionMenu
+                  variant="button"
+                  label="Thao tác"
+                  items={[
+                    { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/recruitment/candidates/${candidate.id}/edit` },
+                    { kind: 'separator' },
+                    {
+                      kind: 'delete',
+                      endpoint: `/api/candidates/${candidate.id}`,
+                      redirectTo: '/recruitment/candidates',
+                      confirmTitle: 'Xóa ứng viên',
+                      confirmMessage: `Ứng viên “${candidate.full_name}” cùng lịch phỏng vấn liên quan sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                    },
+                  ]}
+                />
               </>
             )}
           </>

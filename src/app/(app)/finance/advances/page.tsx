@@ -1,5 +1,6 @@
 import { ApprovalProgress } from '@/components/approval/ApprovalProgress';
-import { ApprovalButtons, DeleteButton } from '@/components/ui/ActionButton';
+import { ApprovalButtons } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { ExportButtons } from '@/components/ui/ExportButtons';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
@@ -66,10 +67,19 @@ export default async function SalaryAdvancesPage({ searchParams }: { searchParam
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex items-center justify-end gap-1">
           {r.status === 'pending' && decidable.has(r.id) && <ApprovalButtons endpoint={`/api/salary-advances/${r.id}/approve`} />}
           {r.status === 'pending' && (r.employee_id === user.employee_id || canManage) && (
-            <DeleteButton endpoint={`/api/salary-advances/${r.id}`} />
+            <ActionMenu
+              items={[
+                {
+                  kind: 'delete',
+                  endpoint: `/api/salary-advances/${r.id}`,
+                  confirmTitle: 'Xóa đề nghị tạm ứng',
+                  confirmMessage: `Đề nghị tạm ứng ${formatCurrency(r.amount)} của ${r.employee_name} sẽ bị xóa vĩnh viễn và rút khỏi quy trình duyệt. Thao tác này không thể hoàn tác.`,
+                },
+              ]}
+            />
           )}
         </div>
       ),

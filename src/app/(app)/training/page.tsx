@@ -1,6 +1,6 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -67,12 +67,18 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pag
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <LinkButton href={`/training/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
-          <DeleteButton endpoint={`/api/training-courses/${r.id}`} />
-        </div>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/training/${r.id}/edit` },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/training-courses/${r.id}`,
+              confirmTitle: 'Xóa khóa đào tạo',
+              confirmMessage: `Khóa đào tạo “${r.title}” cùng danh sách học viên đã đăng ký sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
       ),
     });
   }

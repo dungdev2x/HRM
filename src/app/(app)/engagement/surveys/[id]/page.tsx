@@ -1,4 +1,5 @@
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -39,25 +40,44 @@ export default async function SurveyDetailPage({ params }: { params: PageParams 
                     body={{ status: 'open' }}
                     variant="success"
                     size="md"
-                    confirmMessage="Mở khảo sát và gửi thông báo mời nhân viên tham gia?"
+                    confirmTitle={survey.status === 'closed' ? 'Mở lại khảo sát' : 'Mở khảo sát'}
+                    confirmMessage="Khảo sát sẽ được mở để nhân viên trả lời và hệ thống sẽ gửi thông báo mời tham gia tới người nhận."
+                    confirmLabel={survey.status === 'closed' ? 'Mở lại' : 'Mở khảo sát'}
                   >
                     {survey.status === 'closed' ? 'Mở lại' : 'Mở khảo sát'}
                   </ActionButton>
                 )}
                 {survey.status === 'open' && (
-                  <ActionButton endpoint={`/api/surveys/${survey.id}/status`} body={{ status: 'closed' }} size="md" confirmMessage="Đóng khảo sát, không nhận thêm câu trả lời?">
+                  <ActionButton
+                    endpoint={`/api/surveys/${survey.id}/status`}
+                    body={{ status: 'closed' }}
+                    size="md"
+                    tone="warning"
+                    confirmTitle="Đóng khảo sát"
+                    confirmMessage={`Khảo sát “${survey.title}” sẽ ngừng nhận câu trả lời mới. Bạn có thể mở lại khi cần.`}
+                    confirmLabel="Đóng khảo sát"
+                  >
                     Đóng khảo sát
                   </ActionButton>
                 )}
                 {survey.response_count > 0 ? (
                   <LinkButton href={`/engagement/surveys/${survey.id}/results`}>Xem kết quả ({survey.response_count})</LinkButton>
                 ) : (
-                  <>
-                    <LinkButton href={`/engagement/surveys/${survey.id}/edit`} variant="secondary">
-                      Sửa
-                    </LinkButton>
-                    <DeleteButton endpoint={`/api/surveys/${survey.id}`} redirectTo="/engagement/surveys" />
-                  </>
+                  <ActionMenu
+                    variant="button"
+                    label="Thao tác"
+                    items={[
+                      { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/engagement/surveys/${survey.id}/edit` },
+                      { kind: 'separator' },
+                      {
+                        kind: 'delete',
+                        endpoint: `/api/surveys/${survey.id}`,
+                        redirectTo: '/engagement/surveys',
+                        confirmTitle: 'Xóa khảo sát',
+                        confirmMessage: `Khảo sát “${survey.title}” cùng toàn bộ câu hỏi sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                      },
+                    ]}
+                  />
                 )}
               </>
             )}

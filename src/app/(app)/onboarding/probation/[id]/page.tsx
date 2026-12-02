@@ -47,7 +47,7 @@ export default async function ProbationReviewPage({ params }: { params: PagePara
           <>
             <StatusBadge value={r.status} labels={PROBATION_REVIEW_STATUS_LABELS} tones={{ pending_manager: 'yellow', pending_hr: 'purple', completed: 'green' }} />
             {perms.canCancel && (
-              <ActionButton endpoint={`/api/probation-reviews/${r.id}/cancel`} variant="ghost" size="md" confirmMessage="Hủy phiếu đánh giá này?">
+              <ActionButton endpoint={`/api/probation-reviews/${r.id}/cancel`} variant="ghost" size="md" confirmTitle="Hủy phiếu đánh giá thử việc" confirmMessage="Phiếu đánh giá sẽ bị hủy và không thể tiếp tục quy trình đánh giá. Thao tác này không thể hoàn tác." confirmLabel="Hủy phiếu" tone="danger">
                 Hủy phiếu
               </ActionButton>
             )}

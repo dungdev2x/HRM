@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { requirePageAccess } from '@/lib/auth';
 import { findOr404, type PageParams } from '@/lib/page';
@@ -18,7 +18,22 @@ export default async function EditDocumentTemplatePage({ params }: { params: Pag
         title={template.name}
         description={`Mã ${template.code} · đã dùng cho ${template.document_count} văn bản`}
         breadcrumbs={[{ label: 'Mẫu hợp đồng', href: '/contracts/templates' }, { label: template.code }]}
-        actions={<DeleteButton endpoint={`/api/document-templates/${template.id}`} redirectTo="/contracts/templates" />}
+        actions={
+          <ActionMenu
+            variant="button"
+            label="Thao tác"
+            items={[
+              {
+                kind: 'delete',
+                label: 'Xóa mẫu',
+                endpoint: `/api/document-templates/${template.id}`,
+                redirectTo: '/contracts/templates',
+                confirmTitle: 'Xóa mẫu văn bản',
+                confirmMessage: `Mẫu “${template.name}” sẽ bị xóa vĩnh viễn và không thể dùng để tạo văn bản mới. Thao tác này không thể hoàn tác.`,
+              },
+            ]}
+          />
+        }
       />
       <TemplateEditor template={template} employees={employees} />
     </>

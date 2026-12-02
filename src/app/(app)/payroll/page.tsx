@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
@@ -52,8 +52,20 @@ export default async function PayrollPeriodsPage({ searchParams }: { searchParam
       key: 'actions',
       header: '',
       align: 'right',
-      render: (r) =>
-        r.status === 'draft' || r.status === 'calculated' ? <DeleteButton endpoint={`/api/payroll-periods/${r.id}`} /> : null,
+      render: (r) => (
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Xem chi tiết', icon: 'view', href: `/payroll/${r.id}` },
+            { kind: 'separator' },
+            (r.status === 'draft' || r.status === 'calculated') && {
+              kind: 'delete',
+              endpoint: `/api/payroll-periods/${r.id}`,
+              confirmTitle: 'Xóa kỳ lương',
+              confirmMessage: `Kỳ lương “${r.name}” sẽ bị xóa vĩnh viễn cùng các phiếu lương liên quan. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
+      ),
     },
   ];
 

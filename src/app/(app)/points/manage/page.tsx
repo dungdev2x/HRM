@@ -1,5 +1,6 @@
 import type { FormSection } from '@/components/ui/EntityForm';
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { BooleanBadge, StatusBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
@@ -33,15 +34,32 @@ const REWARD_SECTIONS: FormSection[] = [
 function RedemptionActions({ r }: { r: RewardRedemption }) {
   const endpoint = `/api/points/redemptions/${r.id}`;
   return (
-    <div className="flex justify-end gap-1">
+    <div className="flex items-center justify-end gap-1">
       {r.status === 'pending' && (
-        <ActionButton endpoint={endpoint} method="PUT" body={{ status: 'approved' }} variant="success" confirmMessage="Duyệt yêu cầu đổi quà?">
+        <ActionButton
+          endpoint={endpoint}
+          method="PUT"
+          body={{ status: 'approved' }}
+          variant="success"
+          confirmTitle="Duyệt yêu cầu đổi quà"
+          confirmMessage={`Yêu cầu đổi “${r.item_name}” (${nf(r.points_cost)} điểm) của ${r.employee_name} sẽ được duyệt.`}
+          confirmLabel="Duyệt"
+          tone="success"
+        >
           Duyệt
         </ActionButton>
       )}
       {(r.status === 'pending' || r.status === 'approved') && (
         <>
-          <ActionButton endpoint={endpoint} method="PUT" body={{ status: 'delivered' }} confirmMessage="Xác nhận đã trao quà?">
+          <ActionButton
+            endpoint={endpoint}
+            method="PUT"
+            body={{ status: 'delivered' }}
+            confirmTitle="Xác nhận đã trao quà"
+            confirmMessage={`Quà “${r.item_name}” sẽ được ghi nhận là đã trao cho ${r.employee_name} và yêu cầu được đóng lại.`}
+            confirmLabel="Đã trao quà"
+            tone="success"
+          >
             Đã trao
           </ActionButton>
           <ActionButton
@@ -49,7 +67,10 @@ function RedemptionActions({ r }: { r: RewardRedemption }) {
             method="PUT"
             body={{ status: 'rejected' }}
             variant="danger"
-            promptMessage="Lý do từ chối (điểm sẽ được hoàn lại):"
+            promptTitle="Từ chối yêu cầu đổi quà"
+            confirmMessage={`Yêu cầu đổi “${r.item_name}” của ${r.employee_name} sẽ bị từ chối và ${nf(r.points_cost)} điểm được hoàn lại cho nhân viên.`}
+            promptMessage="Lý do từ chối"
+            confirmLabel="Từ chối"
             promptField="note"
             promptRequired
           >
@@ -155,19 +176,29 @@ export default async function PointsManagePage() {
                 header: '',
                 align: 'right',
                 render: (r) => (
-                  <div className="flex justify-end gap-1">
-                    <ModalForm
-                      triggerLabel="Sửa"
-                      triggerVariant="secondary"
-                      triggerSize="sm"
-                      title={`Sửa quà: ${r.name}`}
-                      endpoint={`/api/points/rewards/${r.id}`}
-                      method="PUT"
-                      initialValues={r as unknown as Record<string, unknown>}
-                      sections={REWARD_SECTIONS}
-                    />
-                    <DeleteButton endpoint={`/api/points/rewards/${r.id}`} />
-                  </div>
+                  <ActionMenu
+                    items={[
+                      {
+                        kind: 'modal',
+                        label: 'Chỉnh sửa',
+                        icon: 'edit',
+                        form: {
+                          title: `Sửa quà: ${r.name}`,
+                          endpoint: `/api/points/rewards/${r.id}`,
+                          method: 'PUT',
+                          initialValues: r as unknown as Record<string, unknown>,
+                          sections: REWARD_SECTIONS,
+                        },
+                      },
+                      { kind: 'separator' },
+                      {
+                        kind: 'delete',
+                        endpoint: `/api/points/rewards/${r.id}`,
+                        confirmTitle: 'Xóa quà',
+                        confirmMessage: `Quà “${r.name}” sẽ bị xóa khỏi danh mục đổi quà. Thao tác này không thể hoàn tác.`,
+                      },
+                    ]}
+                  />
                 ),
               },
             ]}

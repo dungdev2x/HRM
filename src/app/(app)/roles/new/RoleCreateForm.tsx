@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { normalizeSearchText } from '@/components/ui/SelectField';
 import { apiRequest } from '@/lib/client-api';
 import { MODULES } from '@/lib/permissions';
@@ -37,6 +38,7 @@ const EMPTY_TEMPLATE = 0;
 
 export function RoleCreateForm({ templates }: { templates: RoleTemplate[] }) {
   const router = useRouter();
+  const { confirm } = useFeedback();
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [codeTouched, setCodeTouched] = useState(false);
@@ -53,8 +55,17 @@ export function RoleCreateForm({ templates }: { templates: RoleTemplate[] }) {
     if (!codeTouched) setCode(toRoleCode(v));
   }
 
-  function chooseTemplate(id: number): void {
-    if (customized && !window.confirm('Áp dụng mẫu sẽ thay thế các quyền bạn đã chỉnh. Tiếp tục?')) return;
+  async function chooseTemplate(id: number): Promise<void> {
+    if (
+      customized &&
+      !(await confirm({
+        title: 'Áp dụng mẫu phân quyền',
+        description: 'Các quyền bạn đã chỉnh thủ công sẽ được thay thế bằng bộ quyền của mẫu đã chọn.',
+        confirmLabel: 'Áp dụng mẫu',
+        tone: 'warning',
+      }))
+    )
+      return;
     setTemplateId(id);
     const tpl = templates.find((t) => t.id === id);
     setSelected(new Set(tpl ? tpl.permissions : []));
@@ -175,7 +186,7 @@ export function RoleCreateForm({ templates }: { templates: RoleTemplate[] }) {
             title="Bắt đầu trống"
             description="Không có quyền nào, tự chọn từng quyền"
             meta="0 quyền"
-            onClick={() => chooseTemplate(EMPTY_TEMPLATE)}
+            onClick={() => void chooseTemplate(EMPTY_TEMPLATE)}
           />
           {templates.map((t) => (
             <TemplateCard
@@ -185,7 +196,7 @@ export function RoleCreateForm({ templates }: { templates: RoleTemplate[] }) {
               description={t.description ?? ''}
               meta={`${t.permissions.length} quyền · ${moduleCount(t.permissions)}/${totalModules} chức năng`}
               badge={t.is_system ? 'Hệ thống' : 'Tùy chỉnh'}
-              onClick={() => chooseTemplate(t.id)}
+              onClick={() => void chooseTemplate(t.id)}
             />
           ))}
         </div>

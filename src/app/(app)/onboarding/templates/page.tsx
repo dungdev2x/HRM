@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, BooleanBadge } from '@/components/ui/Badge';
-import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { ModalForm } from '@/components/ui/ModalForm';
@@ -63,12 +62,18 @@ export default async function ChecklistTemplatesPage() {
               header: '',
               align: 'right',
               render: (r) => (
-                <div className="flex justify-end gap-1">
-                  <LinkButton href={`/onboarding/templates/${r.id}`} variant="secondary" size="sm">
-                    Sửa
-                  </LinkButton>
-                  <DeleteButton endpoint={`/api/checklist-templates/${r.id}`} />
-                </div>
+                <ActionMenu
+                  items={[
+                    { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/onboarding/templates/${r.id}` },
+                    { kind: 'separator' },
+                    {
+                      kind: 'delete',
+                      endpoint: `/api/checklist-templates/${r.id}`,
+                      confirmTitle: 'Xóa mẫu checklist',
+                      confirmMessage: `Mẫu “${r.name}” cùng danh sách công việc trong mẫu sẽ bị xóa vĩnh viễn. Các checklist đã tạo từ mẫu này không bị ảnh hưởng.`,
+                    },
+                  ]}
+                />
               ),
             },
           ]}

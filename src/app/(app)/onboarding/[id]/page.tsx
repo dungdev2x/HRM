@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
@@ -55,7 +55,20 @@ export default async function ChecklistDetailPage({ params }: { params: PagePara
                     },
                   ]}
                 />
-                <DeleteButton endpoint={`/api/checklists/${c.id}`} redirectTo="/onboarding" />
+                <ActionMenu
+                  variant="button"
+                  label="Thao tác"
+                  items={[
+                    {
+                      kind: 'delete',
+                      label: 'Xóa checklist',
+                      endpoint: `/api/checklists/${c.id}`,
+                      redirectTo: '/onboarding',
+                      confirmTitle: 'Xóa checklist',
+                      confirmMessage: `Checklist ${CHECKLIST_TYPE_LABELS[c.checklist_type].toLowerCase()} của ${c.employee_name} cùng toàn bộ công việc và tiến độ sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                    },
+                  ]}
+                />
               </>
             )}
           </>

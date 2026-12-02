@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
@@ -27,15 +27,19 @@ export default async function AssetCategoriesPage({ searchParams }: { searchPara
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <LinkButton href={`/assets?category_id=${r.id}`} variant="ghost" size="sm">
-            Xem tài sản
-          </LinkButton>
-          <LinkButton href={`/assets/categories/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
-          <DeleteButton endpoint={`/api/asset-categories/${r.id}`} />
-        </div>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Xem tài sản', icon: 'view', href: `/assets?category_id=${r.id}` },
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/assets/categories/${r.id}/edit` },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/asset-categories/${r.id}`,
+              confirmTitle: 'Xóa loại tài sản',
+              confirmMessage: `Loại tài sản “${r.name}” sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
       ),
     },
   ];

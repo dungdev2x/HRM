@@ -1,5 +1,6 @@
 import { ApprovalTimeline } from '@/components/approval/ApprovalTimeline';
-import { ApprovalButtons, DeleteButton } from '@/components/ui/ActionButton';
+import { ApprovalButtons } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { canUserDecide, getApprovalTrail } from '@/services/approval-engine.service';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -50,7 +51,19 @@ export default async function ExpenseClaimDetailPage({ params }: { params: PageP
               />
             )}
             {claim.status === 'pending' && (own || canManage) && (
-              <DeleteButton endpoint={`/api/expense-claims/${claim.id}`} redirectTo="/finance/expense-claims" />
+              <ActionMenu
+                variant="button"
+                label="Thao tác"
+                items={[
+                  {
+                    kind: 'delete',
+                    endpoint: `/api/expense-claims/${claim.id}`,
+                    redirectTo: '/finance/expense-claims',
+                    confirmTitle: 'Xóa đề nghị thanh toán',
+                    confirmMessage: `Đề nghị thanh toán ${claim.claim_no} (${formatCurrency(claim.amount)}) sẽ bị xóa vĩnh viễn và rút khỏi quy trình duyệt. Thao tác này không thể hoàn tác.`,
+                  },
+                ]}
+              />
             )}
           </>
         }

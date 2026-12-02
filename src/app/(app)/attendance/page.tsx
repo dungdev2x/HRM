@@ -1,6 +1,6 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
 import { CheckInWidget } from '@/components/attendance/CheckInWidget';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -66,12 +66,18 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <LinkButton href={`/attendance/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
-          <DeleteButton endpoint={`/api/attendance/${r.id}`} />
-        </div>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/attendance/${r.id}/edit` },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/attendance/${r.id}`,
+              confirmTitle: 'Xóa bản ghi chấm công',
+              confirmMessage: `Bản ghi chấm công ngày ${formatDate(r.work_date)}${r.employee_name ? ` của ${r.employee_name}` : ''} sẽ bị xóa và không còn được tính vào bảng công. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
       ),
     });
   }

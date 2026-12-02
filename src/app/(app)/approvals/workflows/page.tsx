@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -54,10 +54,18 @@ export default async function WorkflowsPage() {
                         {w.condition_min_amount !== null && <Badge tone="purple">Từ {formatCurrency(w.condition_min_amount)}</Badge>}
                         {w.priority > 0 && <span className="text-xs text-slate-400">ưu tiên {w.priority}</span>}
                         <span className="ml-auto flex gap-1">
-                          <LinkButton href={`/approvals/workflows/${w.id}`} variant="secondary" size="sm">
-                            Sửa
-                          </LinkButton>
-                          <DeleteButton endpoint={`/api/approval-workflows/${w.id}`} />
+                          <ActionMenu
+                            items={[
+                              { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/approvals/workflows/${w.id}` },
+                              { kind: 'separator' },
+                              {
+                                kind: 'delete',
+                                endpoint: `/api/approval-workflows/${w.id}`,
+                                confirmTitle: 'Xóa luồng phê duyệt',
+                                confirmMessage: `Luồng “${w.name}” sẽ bị xóa vĩnh viễn. Các đơn gửi sau sẽ áp dụng luồng khác hoặc luồng duyệt mặc định.`,
+                              },
+                            ]}
+                          />
                         </span>
                       </div>
                       <ol className="mt-2 flex flex-wrap items-center gap-1 text-xs text-slate-600">

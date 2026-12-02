@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { BooleanBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
@@ -32,7 +32,23 @@ export default async function EmployeeDependentsPage({ params }: { params: PageP
     },
   ];
   if (canManage) {
-    columns.push({ key: 'actions', header: '', align: 'right', render: (r) => <DeleteButton endpoint={`/api/employees/${e.id}/dependents/${r.id}`} /> });
+    columns.push({
+      key: 'actions',
+      header: '',
+      align: 'right',
+      render: (r) => (
+        <ActionMenu
+          items={[
+            {
+              kind: 'delete',
+              endpoint: `/api/employees/${e.id}/dependents/${r.id}`,
+              confirmTitle: 'Xóa người phụ thuộc',
+              confirmMessage: `Người phụ thuộc “${r.full_name}” sẽ bị xóa khỏi hồ sơ và không còn được tính giảm trừ gia cảnh. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
+      ),
+    });
   }
 
   return (

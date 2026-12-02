@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { BooleanBadge, StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -32,12 +32,18 @@ export default async function ExpenseCategoriesPage({ searchParams }: { searchPa
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <LinkButton href={`/finance/categories/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
-          <DeleteButton endpoint={`/api/expense-categories/${r.id}`} />
-        </div>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/finance/categories/${r.id}/edit` },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/expense-categories/${r.id}`,
+              confirmTitle: 'Xóa danh mục thu chi',
+              confirmMessage: `Danh mục “${r.name}” sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
       ),
     },
   ];

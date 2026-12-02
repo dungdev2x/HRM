@@ -1,5 +1,5 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -86,12 +86,18 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       align: 'right',
       render: (r) =>
         r.reference_type === 'manual' ? (
-          <div className="flex justify-end gap-1">
-            <LinkButton href={`/finance/transactions/${r.id}/edit`} variant="secondary" size="sm">
-              Sửa
-            </LinkButton>
-            <DeleteButton endpoint={`/api/finance-transactions/${r.id}`} />
-          </div>
+          <ActionMenu
+            items={[
+              { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/finance/transactions/${r.id}/edit` },
+              { kind: 'separator' },
+              {
+                kind: 'delete',
+                endpoint: `/api/finance-transactions/${r.id}`,
+                confirmTitle: 'Xóa giao dịch',
+                confirmMessage: `Giao dịch ${r.transaction_no} (${formatCurrency(r.amount)}) sẽ bị xóa vĩnh viễn khỏi sổ thu chi. Thao tác này không thể hoàn tác.`,
+              },
+            ]}
+          />
         ) : null,
     },
   ];

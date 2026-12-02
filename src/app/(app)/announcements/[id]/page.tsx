@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
-import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { requirePageAccess } from '@/lib/auth';
@@ -32,18 +32,45 @@ export default async function AnnouncementDetailPage({ params }: { params: PageP
         actions={
           canManage && (
             <>
-              <ActionButton
-                endpoint={`/api/announcements/${announcement.id}/publish`}
-                body={{ publish: !announcement.published_at }}
-                variant={announcement.published_at ? 'secondary' : 'success'}
-                size="md"
-              >
-                {announcement.published_at ? 'Gỡ về nháp' : 'Đăng ngay'}
-              </ActionButton>
-              <LinkButton href={`/announcements/${announcement.id}/edit`} variant="secondary">
-                Sửa
-              </LinkButton>
-              <DeleteButton endpoint={`/api/announcements/${announcement.id}`} redirectTo="/announcements" />
+              {!announcement.published_at && (
+                <ActionButton
+                  endpoint={`/api/announcements/${announcement.id}/publish`}
+                  body={{ publish: true }}
+                  variant="success"
+                  size="md"
+                  confirmTitle="Đăng thông báo"
+                  confirmMessage="Thông báo sẽ hiển thị ngay với người nhận và được gửi kèm thông báo đẩy."
+                  confirmLabel="Đăng ngay"
+                >
+                  Đăng ngay
+                </ActionButton>
+              )}
+              <ActionMenu
+                variant="button"
+                label="Thao tác"
+                items={[
+                  !!announcement.published_at && {
+                    kind: 'action',
+                    label: 'Gỡ về bản nháp',
+                    icon: 'refresh',
+                    endpoint: `/api/announcements/${announcement.id}/publish`,
+                    body: { publish: false },
+                    confirmTitle: 'Gỡ thông báo',
+                    confirmMessage: 'Thông báo sẽ ngừng hiển thị với người nhận và chuyển về trạng thái nháp. Bạn có thể đăng lại bất cứ lúc nào.',
+                    confirmLabel: 'Gỡ thông báo',
+                    tone: 'warning',
+                  },
+                  { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/announcements/${announcement.id}/edit` },
+                  { kind: 'separator' },
+                  {
+                    kind: 'delete',
+                    endpoint: `/api/announcements/${announcement.id}`,
+                    redirectTo: '/announcements',
+                    confirmTitle: 'Xóa thông báo',
+                    confirmMessage: `Thông báo “${announcement.title}” sẽ bị xóa vĩnh viễn và không thể khôi phục.`,
+                  },
+                ]}
+              />
             </>
           )
         }

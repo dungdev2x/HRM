@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
@@ -47,12 +47,18 @@ export default async function ShiftAssignmentsPage({ searchParams }: { searchPar
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <LinkButton href={`/attendance/shift-assignments/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
-          <DeleteButton endpoint={`/api/shift-assignments/${r.id}`} />
-        </div>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/attendance/shift-assignments/${r.id}/edit` },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/shift-assignments/${r.id}`,
+              confirmTitle: 'Xóa phân ca',
+              confirmMessage: `Phân ca “${r.shift_name}” của ${r.employee_name} sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
       ),
     });
   }

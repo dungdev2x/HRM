@@ -1,6 +1,5 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
-import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ExportButtons } from '@/components/ui/ExportButtons';
 import { FilterBar, type FilterField } from '@/components/ui/FilterBar';
@@ -50,12 +49,21 @@ export default async function ReportViewPage({ params, searchParams }: { params:
             {report.is_shared ? <Badge tone="purple">Chia sẻ</Badge> : <Badge tone="gray">Riêng tư</Badge>}
             <ExportButtons endpoint={`/api/exports/${report.dataset_key}`} params={exportParams} />
             {editable && (
-              <>
-                <LinkButton href={`/reports/${report.id}/edit`} variant="secondary">
-                  Sửa
-                </LinkButton>
-                <DeleteButton endpoint={`/api/saved-reports/${report.id}`} redirectTo="/reports" />
-              </>
+              <ActionMenu
+                variant="button"
+                label="Thao tác"
+                items={[
+                  { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/reports/${report.id}/edit` },
+                  { kind: 'separator' },
+                  {
+                    kind: 'delete',
+                    endpoint: `/api/saved-reports/${report.id}`,
+                    redirectTo: '/reports',
+                    confirmTitle: 'Xóa báo cáo',
+                    confirmMessage: `Báo cáo “${report.name}” cùng bộ lọc đã lưu sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                  },
+                ]}
+              />
             )}
           </>
         }

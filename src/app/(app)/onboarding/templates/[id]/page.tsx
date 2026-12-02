@@ -1,4 +1,4 @@
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { EntityForm } from '@/components/ui/EntityForm';
@@ -28,7 +28,22 @@ export default async function ChecklistTemplateDetailPage({ params }: { params: 
         title={template.name}
         description={CHECKLIST_TYPE_LABELS[template.checklist_type]}
         breadcrumbs={[{ label: 'Mẫu checklist', href: '/onboarding/templates' }, { label: template.name }]}
-        actions={<DeleteButton endpoint={`/api/checklist-templates/${template.id}`} redirectTo="/onboarding/templates" />}
+        actions={
+          <ActionMenu
+            variant="button"
+            label="Thao tác"
+            items={[
+              {
+                kind: 'delete',
+                label: 'Xóa mẫu',
+                endpoint: `/api/checklist-templates/${template.id}`,
+                redirectTo: '/onboarding/templates',
+                confirmTitle: 'Xóa mẫu checklist',
+                confirmMessage: `Mẫu “${template.name}” cùng danh sách công việc trong mẫu sẽ bị xóa vĩnh viễn. Các checklist đã tạo từ mẫu này không bị ảnh hưởng.`,
+              },
+            ]}
+          />
+        }
       />
       <div className="grid gap-6 xl:grid-cols-3">
         <Card
@@ -72,30 +87,42 @@ export default async function ChecklistTemplateDetailPage({ params }: { params: 
                   header: '',
                   align: 'right',
                   render: (i, idx) => (
-                    <div className="flex justify-end gap-1">
-                      {idx > 0 && (
-                        <ActionButton endpoint={`/api/checklist-template-items/${i.id}/move`} body={{ direction: 'up' }} variant="ghost">
-                          ↑
-                        </ActionButton>
-                      )}
-                      {idx < items.length - 1 && (
-                        <ActionButton endpoint={`/api/checklist-template-items/${i.id}/move`} body={{ direction: 'down' }} variant="ghost">
-                          ↓
-                        </ActionButton>
-                      )}
-                      <ModalForm
-                        triggerLabel="Sửa"
-                        triggerVariant="secondary"
-                        triggerSize="sm"
-                        title="Sửa công việc"
-                        size="md"
-                        endpoint={`/api/checklist-template-items/${i.id}`}
-                        method="PUT"
-                        initialValues={i as unknown as Record<string, unknown>}
-                        sections={templateItemSections()}
-                      />
-                      <DeleteButton endpoint={`/api/checklist-template-items/${i.id}`} />
-                    </div>
+                    <ActionMenu
+                      items={[
+                        idx > 0 && {
+                          kind: 'action',
+                          label: 'Chuyển lên trên',
+                          endpoint: `/api/checklist-template-items/${i.id}/move`,
+                          body: { direction: 'up' },
+                        },
+                        idx < items.length - 1 && {
+                          kind: 'action',
+                          label: 'Chuyển xuống dưới',
+                          endpoint: `/api/checklist-template-items/${i.id}/move`,
+                          body: { direction: 'down' },
+                        },
+                        {
+                          kind: 'modal',
+                          label: 'Chỉnh sửa',
+                          icon: 'edit',
+                          form: {
+                            title: 'Sửa công việc',
+                            size: 'md',
+                            endpoint: `/api/checklist-template-items/${i.id}`,
+                            method: 'PUT',
+                            initialValues: i as unknown as Record<string, unknown>,
+                            sections: templateItemSections(),
+                          },
+                        },
+                        { kind: 'separator' },
+                        {
+                          kind: 'delete',
+                          endpoint: `/api/checklist-template-items/${i.id}`,
+                          confirmTitle: 'Xóa công việc khỏi mẫu',
+                          confirmMessage: `Công việc “${i.title}” sẽ bị xóa khỏi mẫu checklist. Thao tác này không thể hoàn tác.`,
+                        },
+                      ]}
+                    />
                   ),
                 },
               ]}

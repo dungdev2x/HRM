@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { apiRequest } from '@/lib/client-api';
 import { ALL_PERMISSION_KEYS, PermissionGrid } from './PermissionGrid';
 
@@ -20,6 +21,7 @@ export interface PermissionMatrixProps {
 /** Bang phan quyen cua 1 vai tro co san: sua va luu qua API */
 export function PermissionMatrix({ roleId, initial, readOnly, isSystem, isSuperAdmin }: PermissionMatrixProps) {
   const router = useRouter();
+  const { confirm } = useFeedback();
   const [selected, setSelected] = useState<Set<string>>(() => new Set(isSuperAdmin ? ALL_PERMISSION_KEYS : initial));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
@@ -45,7 +47,15 @@ export function PermissionMatrix({ roleId, initial, readOnly, isSystem, isSuperA
   }
 
   async function resetDefaults(): Promise<void> {
-    if (!window.confirm('Khôi phục quyền mặc định của vai trò này? Các thay đổi trước đó sẽ bị ghi đè.')) return;
+    if (
+      !(await confirm({
+        title: 'Khôi phục quyền mặc định',
+        description: 'Toàn bộ quyền của vai trò sẽ được đưa về cấu hình mặc định; các thay đổi trước đó sẽ bị ghi đè.',
+        confirmLabel: 'Khôi phục',
+        tone: 'warning',
+      }))
+    )
+      return;
     setSaving(true);
     const res = await apiRequest<{ id: number; permissions: string[] }>(`/api/roles/${roleId}/permissions`, 'DELETE');
     setSaving(false);

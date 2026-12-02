@@ -68,12 +68,12 @@ export default async function EditUserPage({ params }: { params: PageParams }) {
             />
             <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
               {security.is_locked && (
-                <ActionButton endpoint={endpoint} body={{ action: 'unlock' }} variant="success" confirmMessage="Mở khóa đăng nhập cho người dùng này?">
+                <ActionButton endpoint={endpoint} body={{ action: 'unlock' }} variant="success" confirmTitle="Mở khóa tài khoản" confirmMessage={`Tài khoản “${user.email}” sẽ được mở khóa và có thể đăng nhập lại ngay.`} confirmLabel="Mở khóa">
                   Mở khóa
                 </ActionButton>
               )}
               {user.id !== me.id && (
-                <ActionButton endpoint={endpoint} body={{ action: 'logout_all' }} confirmMessage="Đăng xuất người dùng này khỏi mọi thiết bị?">
+                <ActionButton endpoint={endpoint} body={{ action: 'logout_all' }} confirmTitle="Đăng xuất khỏi mọi thiết bị" confirmMessage="Tất cả phiên đăng nhập của người dùng này sẽ kết thúc; họ cần đăng nhập lại để tiếp tục sử dụng." confirmLabel="Đăng xuất tất cả" tone="warning">
                   Đăng xuất mọi thiết bị
                 </ActionButton>
               )}
@@ -82,7 +82,9 @@ export default async function EditUserPage({ params }: { params: PageParams }) {
                   endpoint={endpoint}
                   body={{ action: 'reset_2fa' }}
                   variant="danger"
-                  confirmMessage="Tắt xác thực 2 bước của người dùng này (khi họ mất điện thoại)?"
+                  confirmTitle="Đặt lại xác thực 2 bước"
+                  confirmMessage="Xác thực 2 bước của người dùng này sẽ bị tắt (dùng khi họ mất thiết bị xác thực). Họ cần thiết lập lại để bảo vệ tài khoản."
+                  confirmLabel="Đặt lại 2FA"
                 >
                   Đặt lại 2FA
                 </ActionButton>

@@ -2,11 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { apiRequest } from '@/lib/client-api';
 
 /** Bat/tat nhan email thong bao + dang xuat moi thiet bi (trang Ho so) */
 export function AccountSecurityActions({ emailEnabled }: { emailEnabled: boolean }) {
   const router = useRouter();
+  const { confirm } = useFeedback();
   const [email, setEmail] = useState(emailEnabled);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,7 +23,15 @@ export function AccountSecurityActions({ emailEnabled }: { emailEnabled: boolean
   }
 
   async function logoutAll(): Promise<void> {
-    if (!window.confirm('Đăng xuất khỏi mọi thiết bị, kể cả thiết bị này?')) return;
+    if (
+      !(await confirm({
+        title: 'Đăng xuất khỏi mọi thiết bị',
+        description: 'Tất cả phiên đăng nhập, kể cả trên thiết bị này, sẽ kết thúc. Bạn cần đăng nhập lại để tiếp tục sử dụng.',
+        confirmLabel: 'Đăng xuất tất cả',
+        tone: 'warning',
+      }))
+    )
+      return;
     setBusy(true);
     const res = await apiRequest('/api/auth/logout-all', 'POST', {});
     setBusy(false);

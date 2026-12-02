@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import type { ApiResponse } from '@/types';
 import { IMPORT_TYPE_LABELS, type ImportCommitResult, type ImportPreview, type ImportType } from '@/types/report';
 
@@ -25,6 +26,7 @@ async function upload<T>(url: string, file: File): Promise<ApiResponse<T>> {
 /** Trinh nhap Excel: chon loai -> tai mau -> chon file -> xem truoc -> xac nhan */
 export function ImportWizard({ types }: { types: ImportType[] }) {
   const router = useRouter();
+  const { confirm } = useFeedback();
   const [type, setType] = useState<ImportType>(types[0]);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -57,7 +59,15 @@ export function ImportWizard({ types }: { types: ImportType[] }) {
 
   async function commit(): Promise<void> {
     if (!file || !preview) return;
-    if (!window.confirm(`Nhập ${preview.valid} dòng hợp lệ? ${preview.invalid ? `${preview.invalid} dòng lỗi sẽ bị bỏ qua.` : ''}`)) return;
+    if (
+      !(await confirm({
+        title: 'Nhập dữ liệu',
+        description: `Hệ thống sẽ nhập ${preview.valid} dòng hợp lệ vào cơ sở dữ liệu.${preview.invalid ? ` ${preview.invalid} dòng lỗi sẽ bị bỏ qua.` : ''}`,
+        confirmLabel: 'Nhập dữ liệu',
+        tone: 'primary',
+      }))
+    )
+      return;
     setBusy(true);
     const res = await upload<ImportCommitResult>(`/api/imports/${type}/commit`, file);
     setBusy(false);

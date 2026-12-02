@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
@@ -122,44 +122,54 @@ export default async function SalaryGradesPage() {
                     header: '',
                     align: 'right',
                     render: (r) => (
-                      <div className="flex justify-end gap-1">
-                        {r.is_active && (
-                          <ModalForm
-                            triggerLabel="Áp dụng"
-                            triggerSize="sm"
-                            triggerVariant="success"
-                            title={`Áp dụng ${r.code} bậc ${r.step}`}
-                            description={`Lương cơ bản của nhân viên sẽ đổi thành ${formatCurrency(r.base_amount)} và ghi vào quá trình công tác.`}
-                            size="md"
-                            sections={[
-                              {
-                                fields: [
-                                  { name: 'employee_id', label: 'Nhân viên', type: 'select', required: true, options: employees, colSpan: 2 },
-                                  { name: 'effective_date', label: 'Ngày hiệu lực', type: 'date', required: true },
-                                  { name: 'decision_no', label: 'Số quyết định', type: 'text' },
-                                  { name: 'note', label: 'Ghi chú', type: 'text', colSpan: 2 },
-                                ],
-                              },
-                            ]}
-                            initialValues={{ effective_date: todayString() }}
-                            endpoint={`/api/salary-grades/${r.id}/apply`}
-                            method="POST"
-                            submitLabel="Áp dụng"
-                          />
-                        )}
-                        <ModalForm
-                          triggerLabel="Sửa"
-                          triggerSize="sm"
-                          triggerVariant="secondary"
-                          title={`Sửa ${r.code} bậc ${r.step}`}
-                          sections={gradeSections(positions, true)}
-                          initialValues={{ ...r, sync_employees: false }}
-                          endpoint={`/api/salary-grades/${r.id}`}
-                          method="PUT"
-                          submitLabel="Lưu"
-                        />
-                        {Number(r.employee_count) === 0 && <DeleteButton endpoint={`/api/salary-grades/${r.id}`} />}
-                      </div>
+                      <ActionMenu
+                        items={[
+                          r.is_active && {
+                            kind: 'modal',
+                            label: 'Áp dụng cho nhân viên',
+                            icon: 'user',
+                            form: {
+                              title: `Áp dụng ${r.code} bậc ${r.step}`,
+                              description: `Lương cơ bản của nhân viên sẽ đổi thành ${formatCurrency(r.base_amount)} và ghi vào quá trình công tác.`,
+                              size: 'md',
+                              sections: [
+                                {
+                                  fields: [
+                                    { name: 'employee_id', label: 'Nhân viên', type: 'select', required: true, options: employees, colSpan: 2 },
+                                    { name: 'effective_date', label: 'Ngày hiệu lực', type: 'date', required: true },
+                                    { name: 'decision_no', label: 'Số quyết định', type: 'text' },
+                                    { name: 'note', label: 'Ghi chú', type: 'text', colSpan: 2 },
+                                  ],
+                                },
+                              ],
+                              initialValues: { effective_date: todayString() },
+                              endpoint: `/api/salary-grades/${r.id}/apply`,
+                              method: 'POST',
+                              submitLabel: 'Áp dụng',
+                            },
+                          },
+                          {
+                            kind: 'modal',
+                            label: 'Chỉnh sửa',
+                            icon: 'edit',
+                            form: {
+                              title: `Sửa ${r.code} bậc ${r.step}`,
+                              sections: gradeSections(positions, true),
+                              initialValues: { ...r, sync_employees: false },
+                              endpoint: `/api/salary-grades/${r.id}`,
+                              method: 'PUT',
+                              submitLabel: 'Lưu',
+                            },
+                          },
+                          { kind: 'separator' },
+                          Number(r.employee_count) === 0 && {
+                            kind: 'delete',
+                            endpoint: `/api/salary-grades/${r.id}`,
+                            confirmTitle: 'Xóa bậc lương',
+                            confirmMessage: `Bậc lương ${r.code} bậc ${r.step} sẽ bị xóa vĩnh viễn khỏi thang lương. Thao tác này không thể hoàn tác.`,
+                          },
+                        ]}
+                      />
                     ),
                   },
                 ]}

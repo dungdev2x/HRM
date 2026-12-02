@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { SelectField } from '@/components/ui/SelectField';
 import { apiRequest } from '@/lib/client-api';
 import { CANDIDATE_STAGE_LABELS, CANDIDATE_STAGES, type CandidateStage } from '@/types';
@@ -9,6 +10,7 @@ import { CANDIDATE_STAGE_LABELS, CANDIDATE_STAGES, type CandidateStage } from '@
 /** O chon doi giai doan ung vien (khong cho chon "Da tuyen" - phai qua form tuyen) */
 export function StageSelect({ candidateId, stage }: { candidateId: number; stage: CandidateStage }) {
   const router = useRouter();
+  const { toast } = useFeedback();
   const [loading, setLoading] = useState(false);
 
   async function onChange(next: CandidateStage) {
@@ -17,7 +19,7 @@ export function StageSelect({ candidateId, stage }: { candidateId: number; stage
     const res = await apiRequest(`/api/candidates/${candidateId}/stage`, 'POST', { stage: next });
     setLoading(false);
     if (!res.success) {
-      window.alert(res.error);
+      toast(res.error, 'error');
       return;
     }
     router.refresh();

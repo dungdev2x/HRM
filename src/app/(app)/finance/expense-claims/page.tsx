@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ApprovalProgress } from '@/components/approval/ApprovalProgress';
-import { ApprovalButtons, DeleteButton } from '@/components/ui/ActionButton';
+import { ApprovalButtons } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { ExportButtons } from '@/components/ui/ExportButtons';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
@@ -78,14 +79,25 @@ export default async function ExpenseClaimsPage({ searchParams }: { searchParams
       render: (r) => {
         const own = r.employee_id === user.employee_id;
         return (
-          <div className="flex justify-end gap-1">
+          <div className="flex items-center justify-end gap-1">
             {r.status === 'pending' && decidable.has(r.id) && <ApprovalButtons endpoint={`/api/expense-claims/${r.id}/approve`} />}
             {r.status === 'approved' && canManage && (
               <LinkButton href={`/finance/expense-claims/${r.id}`} variant="success" size="sm">
                 Thanh toán
               </LinkButton>
             )}
-            {r.status === 'pending' && (own || canManage) && <DeleteButton endpoint={`/api/expense-claims/${r.id}`} />}
+            {r.status === 'pending' && (own || canManage) && (
+              <ActionMenu
+                items={[
+                  {
+                    kind: 'delete',
+                    endpoint: `/api/expense-claims/${r.id}`,
+                    confirmTitle: 'Xóa đề nghị thanh toán',
+                    confirmMessage: `Đề nghị thanh toán ${r.claim_no} (${formatCurrency(r.amount)}) sẽ bị xóa vĩnh viễn và rút khỏi quy trình duyệt. Thao tác này không thể hoàn tác.`,
+                  },
+                ]}
+              />
+            )}
           </div>
         );
       },

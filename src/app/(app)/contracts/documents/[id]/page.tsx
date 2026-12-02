@@ -1,8 +1,8 @@
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { buttonClass } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { ModalForm } from '@/components/ui/ModalForm';
 import { DescriptionList } from '@/components/ui/misc';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { requirePageAccess } from '@/lib/auth';
@@ -42,35 +42,63 @@ export default async function DocumentDetailPage({ params }: { params: PageParam
                 ⬇ PDF
               </a>
               {manage && doc.status === 'draft' && (
-                <>
-                  <ModalForm
-                    triggerLabel="Sửa nội dung"
-                    triggerVariant="secondary"
-                    title="Sửa nội dung văn bản"
-                    description="Chỉ sửa được khi văn bản còn là bản nháp. Nội dung HTML được lọc an toàn khi lưu."
-                    initialValues={{ title: doc.title, rendered_html: doc.rendered_html }}
-                    endpoint={`/api/documents/${doc.id}`}
-                    method="PUT"
-                    sections={[
-                      {
-                        fields: [
-                          { name: 'title', label: 'Tiêu đề', type: 'text', required: true, colSpan: 2 },
-                          { name: 'rendered_html', label: 'Nội dung (HTML)', type: 'textarea', rows: 18, required: true },
-                        ],
-                      },
-                    ]}
-                  />
-                  <ActionButton endpoint={`/api/documents/${doc.id}/send`} variant="primary" size="md" confirmMessage="Gửi văn bản cho nhân viên ký? Sau khi gửi không sửa được nội dung.">
-                    Gửi ký
-                  </ActionButton>
-                </>
-              )}
-              {manage && (doc.status === 'draft' || doc.status === 'pending_signature') && (
-                <ActionButton endpoint={`/api/documents/${doc.id}/cancel`} variant="ghost" size="md" confirmMessage="Hủy văn bản này?">
-                  Hủy
+                <ActionButton
+                  endpoint={`/api/documents/${doc.id}/send`}
+                  variant="primary"
+                  size="md"
+                  confirmTitle="Gửi văn bản để ký"
+                  confirmMessage={`Văn bản “${doc.title}” sẽ được gửi tới ${doc.employee_name} để ký điện tử. Sau khi gửi, nội dung văn bản không thể chỉnh sửa.`}
+                  confirmLabel="Gửi ký"
+                >
+                  Gửi ký
                 </ActionButton>
               )}
-              {manage && (doc.status === 'draft' || doc.status === 'cancelled') && <DeleteButton endpoint={`/api/documents/${doc.id}`} redirectTo="/contracts/documents" />}
+              {manage && (
+                <ActionMenu
+                  variant="button"
+                  label="Thao tác"
+                  items={[
+                    doc.status === 'draft' && {
+                      kind: 'modal',
+                      label: 'Chỉnh sửa nội dung',
+                      icon: 'edit',
+                      form: {
+                        title: 'Sửa nội dung văn bản',
+                        description: 'Chỉ sửa được khi văn bản còn là bản nháp. Nội dung HTML được lọc an toàn khi lưu.',
+                        initialValues: { title: doc.title, rendered_html: doc.rendered_html },
+                        endpoint: `/api/documents/${doc.id}`,
+                        method: 'PUT',
+                        sections: [
+                          {
+                            fields: [
+                              { name: 'title', label: 'Tiêu đề', type: 'text', required: true, colSpan: 2 },
+                              { name: 'rendered_html', label: 'Nội dung (HTML)', type: 'textarea', rows: 18, required: true },
+                            ],
+                          },
+                        ],
+                      },
+                    },
+                    (doc.status === 'draft' || doc.status === 'pending_signature') && {
+                      kind: 'action',
+                      label: 'Hủy văn bản',
+                      icon: 'close',
+                      endpoint: `/api/documents/${doc.id}/cancel`,
+                      confirmTitle: 'Hủy văn bản',
+                      confirmMessage: `Văn bản “${doc.title}” sẽ chuyển sang trạng thái đã hủy và nhân viên không thể ký được nữa.`,
+                      confirmLabel: 'Hủy văn bản',
+                      tone: 'warning',
+                    },
+                    { kind: 'separator' },
+                    (doc.status === 'draft' || doc.status === 'cancelled') && {
+                      kind: 'delete',
+                      endpoint: `/api/documents/${doc.id}`,
+                      redirectTo: '/contracts/documents',
+                      confirmTitle: 'Xóa văn bản',
+                      confirmMessage: `Văn bản “${doc.title}” sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                    },
+                  ]}
+                />
+              )}
             </>
           }
         />

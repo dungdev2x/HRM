@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { BooleanBadge, StatusBadge } from '@/components/ui/Badge';
-import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { DescriptionList } from '@/components/ui/misc';
@@ -49,12 +48,21 @@ export default async function DepartmentDetailPage({ params }: { params: Promise
         breadcrumbs={[{ label: 'Phòng ban', href: '/departments' }, { label: department.name }]}
         actions={
           canManage && (
-            <>
-              <LinkButton href={`/departments/${department.id}/edit`} variant="secondary">
-                Sửa
-              </LinkButton>
-              <DeleteButton endpoint={`/api/departments/${department.id}`} redirectTo="/departments" />
-            </>
+            <ActionMenu
+              variant="button"
+              label="Thao tác"
+              items={[
+                { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/departments/${department.id}/edit` },
+                { kind: 'separator' },
+                {
+                  kind: 'delete',
+                  endpoint: `/api/departments/${department.id}`,
+                  redirectTo: '/departments',
+                  confirmTitle: 'Xóa phòng ban',
+                  confirmMessage: `Phòng ban “${department.name}” sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                },
+              ]}
+            />
           )
         }
       />

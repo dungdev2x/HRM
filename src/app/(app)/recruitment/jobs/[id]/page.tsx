@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -35,10 +35,21 @@ export default async function JobPostingDetailPage({ params }: { params: PagePar
           canManage && (
             <>
               <LinkButton href={`/recruitment/candidates/new?job_posting_id=${job.id}`}>+ Thêm ứng viên</LinkButton>
-              <LinkButton href={`/recruitment/jobs/${job.id}/edit`} variant="secondary">
-                Sửa
-              </LinkButton>
-              <DeleteButton endpoint={`/api/job-postings/${job.id}`} redirectTo="/recruitment" />
+              <ActionMenu
+                variant="button"
+                label="Thao tác"
+                items={[
+                  { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/recruitment/jobs/${job.id}/edit` },
+                  { kind: 'separator' },
+                  {
+                    kind: 'delete',
+                    endpoint: `/api/job-postings/${job.id}`,
+                    redirectTo: '/recruitment',
+                    confirmTitle: 'Xóa tin tuyển dụng',
+                    confirmMessage: `Tin tuyển dụng “${job.title}” cùng danh sách ứng viên liên quan sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                  },
+                ]}
+              />
             </>
           )
         }

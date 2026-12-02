@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
+import { FeedbackProvider } from '@/components/feedback/ConfirmProvider';
 import { UiPrefsProvider } from '@/components/providers/UiPrefsProvider';
 import { getLocale } from '@/i18n/server';
 import { DEV_SW_CLEANUP_SCRIPT, resolveBrand, THEME_SCRIPT } from '@/lib/appearance';
@@ -46,7 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <UiPrefsProvider locale={locale} appearance={appearance}>
-          {children}
+          <FeedbackProvider>{children}</FeedbackProvider>
         </UiPrefsProvider>
       </body>
     </html>

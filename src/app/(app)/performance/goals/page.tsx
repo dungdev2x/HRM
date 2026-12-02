@@ -1,5 +1,5 @@
 import { ExportButtons } from '@/components/ui/ExportButtons';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -59,12 +59,18 @@ export default async function GoalsPage({ searchParams }: { searchParams: PageSe
         const own = g.employee_id === user.employee_id;
         if (!manage && !own) return null;
         return (
-          <div className="flex justify-end gap-1">
-            <LinkButton href={`/performance/goals/${g.id}/edit`} variant="secondary" size="sm">
-              {manage ? 'Sửa' : 'Cập nhật'}
-            </LinkButton>
-            {manage && <DeleteButton endpoint={`/api/performance-goals/${g.id}`} />}
-          </div>
+          <ActionMenu
+            items={[
+              { kind: 'link', label: manage ? 'Chỉnh sửa' : 'Cập nhật tiến độ', icon: 'edit', href: `/performance/goals/${g.id}/edit` },
+              manage && { kind: 'separator' },
+              manage && {
+                kind: 'delete',
+                endpoint: `/api/performance-goals/${g.id}`,
+                confirmTitle: 'Xóa mục tiêu',
+                confirmMessage: `Mục tiêu “${g.title}” của ${g.employee_name} sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+              },
+            ]}
+          />
         );
       },
     },

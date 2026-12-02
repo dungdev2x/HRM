@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { BooleanBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -51,12 +51,18 @@ async function TypesTab({ canManage }: { canManage: boolean }) {
       header: '',
       align: 'right',
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <LinkButton href={`/payroll/allowances/types/${r.id}/edit`} variant="secondary" size="sm">
-            Sửa
-          </LinkButton>
-          <DeleteButton endpoint={`/api/allowance-types/${r.id}`} />
-        </div>
+        <ActionMenu
+          items={[
+            { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/payroll/allowances/types/${r.id}/edit` },
+            { kind: 'separator' },
+            {
+              kind: 'delete',
+              endpoint: `/api/allowance-types/${r.id}`,
+              confirmTitle: 'Xóa loại phụ cấp',
+              confirmMessage: `Loại phụ cấp “${r.name}” sẽ bị xóa vĩnh viễn khỏi danh mục. Thao tác này không thể hoàn tác.`,
+            },
+          ]}
+        />
       ),
     });
   }

@@ -76,7 +76,9 @@ export default async function PayslipPage({ params }: { params: PageParams }) {
               <ActionButton
                 endpoint={`/api/payslips/${p.id}/email`}
                 size="md"
-                confirmMessage={`Gửi phiếu lương PDF tới email của ${p.employee_name}?`}
+                confirmTitle="Gửi phiếu lương qua email"
+                confirmMessage={`Phiếu lương kỳ ${p.period_name} (bản PDF) sẽ được gửi tới email của ${p.employee_name}.`}
+                confirmLabel="Gửi email"
               >
                 {p.email_sent_at ? 'Gửi lại email' : 'Gửi email'}
               </ActionButton>

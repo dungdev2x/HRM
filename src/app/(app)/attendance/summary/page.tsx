@@ -64,7 +64,10 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
                   method="DELETE"
                   body={{ year, month }}
                   size="md"
-                  confirmMessage={`Mở khóa công tháng ${month}/${year}? Sau khi mở, dữ liệu chấm công tháng này có thể bị sửa.`}
+                  confirmTitle="Mở khóa bảng công"
+                  confirmMessage={`Bảng công tháng ${month}/${year} sẽ được mở khóa; dữ liệu chấm công của tháng này có thể bị chỉnh sửa trở lại.`}
+                  confirmLabel="Mở khóa công"
+                  tone="warning"
                 >
                   Mở khóa công
                 </ActionButton>
@@ -75,7 +78,9 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
                   body={{ year, month }}
                   variant="danger"
                   size="md"
-                  confirmMessage={`Khóa công tháng ${month}/${year}? Sau khi khóa sẽ không thể chấm công, sửa hay giải trình cho tháng này.`}
+                  confirmTitle="Khóa bảng công"
+                  confirmMessage={`Bảng công tháng ${month}/${year} sẽ được khóa. Sau khi khóa, không thể chấm công, chỉnh sửa hay giải trình cho tháng này.`}
+                  confirmLabel="Khóa công"
                 >
                   Khóa công tháng
                 </ActionButton>

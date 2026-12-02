@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, BooleanBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
-import { ModalForm } from '@/components/ui/ModalForm';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { requirePageAccess } from '@/lib/auth';
 import { findOr404, type PageParams } from '@/lib/page';
@@ -32,27 +31,44 @@ export default async function RoleDetailPage({ params }: { params: PageParams })
             <span className="font-mono text-xs text-slate-400">{role.code}</span>
             {role.is_system ? <Badge tone="purple">Vai trò hệ thống</Badge> : <Badge tone="blue">Vai trò tùy chỉnh</Badge>}
             {canManage && (
-              <ModalForm
-                triggerLabel="Sửa thông tin"
-                triggerVariant="secondary"
-                title="Sửa thông tin vai trò"
-                description={`Mã: ${role.code} (không đổi được)`}
-                size="md"
-                initialValues={{ name: role.name, description: role.description }}
-                endpoint={`/api/roles/${role.id}`}
-                method="PUT"
-                submitLabel="Lưu"
-                sections={[
+              <ActionMenu
+                variant="button"
+                label="Thao tác"
+                items={[
                   {
-                    fields: [
-                      { name: 'name', label: 'Tên vai trò', type: 'text', required: true, colSpan: 2 },
-                      { name: 'description', label: 'Mô tả', type: 'textarea', rows: 3 },
-                    ],
+                    kind: 'modal',
+                    label: 'Chỉnh sửa thông tin',
+                    icon: 'edit',
+                    form: {
+                      title: 'Sửa thông tin vai trò',
+                      description: `Mã: ${role.code} (không đổi được)`,
+                      size: 'md',
+                      initialValues: { name: role.name, description: role.description },
+                      endpoint: `/api/roles/${role.id}`,
+                      method: 'PUT',
+                      submitLabel: 'Lưu',
+                      sections: [
+                        {
+                          fields: [
+                            { name: 'name', label: 'Tên vai trò', type: 'text', required: true, colSpan: 2 },
+                            { name: 'description', label: 'Mô tả', type: 'textarea', rows: 3 },
+                          ],
+                        },
+                      ],
+                    },
                   },
+                  !role.is_system && users.length === 0 && { kind: 'separator' },
+                  !role.is_system &&
+                    users.length === 0 && {
+                      kind: 'delete',
+                      endpoint: `/api/roles/${role.id}`,
+                      redirectTo: '/roles',
+                      confirmTitle: 'Xóa vai trò',
+                      confirmMessage: `Vai trò “${role.name}” cùng toàn bộ cấu hình phân quyền sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                    },
                 ]}
               />
             )}
-            {canManage && !role.is_system && users.length === 0 && <DeleteButton endpoint={`/api/roles/${role.id}`} redirectTo="/roles" />}
           </>
         }
       />

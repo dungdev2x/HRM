@@ -1,4 +1,5 @@
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
@@ -52,51 +53,75 @@ export default async function BonusBatchPage({ params }: { params: PageParams })
         actions={
           <>
             <StatusBadge value={batch.status} labels={BONUS_STATUS_LABELS} />
-            {draft && auto && (
-              <ActionButton
-                endpoint={`/api/bonus-batches/${batch.id}/regenerate`}
-                size="md"
-                confirmMessage="Tính lại danh sách sẽ xóa các khoản đã sửa tay. Tiếp tục?"
-              >
-                Tính lại
-              </ActionButton>
-            )}
-            {draft && (
-              <ModalForm
-                triggerLabel="Sửa thông tin"
-                triggerVariant="secondary"
-                title="Sửa đợt thưởng"
-                size="md"
-                sections={[
-                  {
-                    fields: [
-                      { name: 'name', label: 'Tên đợt thưởng', type: 'text', required: true, colSpan: 2 },
-                      { name: 'payroll_period_id', label: 'Chi trả cùng kỳ lương', type: 'select', options: periodChoices, colSpan: 2 },
-                      { name: 'note', label: 'Ghi chú', type: 'text', colSpan: 2 },
-                    ],
-                  },
-                ]}
-                initialValues={{ name: batch.name, payroll_period_id: batch.payroll_period_id, note: batch.note }}
-                endpoint={`/api/bonus-batches/${batch.id}`}
-                method="PUT"
-              />
-            )}
             {draft && (
               <ActionButton
                 endpoint={`/api/bonus-batches/${batch.id}/approve`}
                 variant="success"
                 size="md"
-                confirmMessage={`Duyệt đợt thưởng ${formatCurrency(batch.total_amount)} cho ${batch.item_count} nhân viên?`}
+                confirmTitle="Duyệt đợt thưởng"
+                confirmMessage={`Đợt thưởng “${batch.name}” với tổng ${formatCurrency(batch.total_amount)} cho ${batch.item_count} nhân viên sẽ được duyệt và khóa chỉnh sửa.`}
+                confirmLabel="Duyệt"
+                tone="success"
               >
                 Duyệt
               </ActionButton>
             )}
-            {batch.status === 'approved' && (
-              <ActionButton endpoint={`/api/bonus-batches/${batch.id}/unapprove`} size="md" confirmMessage="Hủy duyệt đợt thưởng?">
-                Hủy duyệt
-              </ActionButton>
-            )}
-            {draft && <DeleteButton endpoint={`/api/bonus-batches/${batch.id}`} redirectTo="/payroll/bonuses" />}
+            <ActionMenu
+              variant="button"
+              label="Thao tác"
+              items={[
+                draft &&
+                  auto && {
+                    kind: 'action',
+                    label: 'Tính lại danh sách',
+                    icon: 'refresh',
+                    endpoint: `/api/bonus-batches/${batch.id}/regenerate`,
+                    confirmTitle: 'Tính lại danh sách thưởng',
+                    confirmMessage: 'Danh sách thưởng sẽ được tạo lại theo dữ liệu hiện tại. Các khoản đã chỉnh sửa thủ công sẽ bị ghi đè.',
+                    confirmLabel: 'Tính lại',
+                    tone: 'warning',
+                  },
+                batch.status === 'approved' && {
+                  kind: 'action',
+                  label: 'Hủy duyệt',
+                  icon: 'close',
+                  endpoint: `/api/bonus-batches/${batch.id}/unapprove`,
+                  confirmTitle: 'Hủy duyệt đợt thưởng',
+                  confirmMessage: `Đợt thưởng “${batch.name}” sẽ quay về trạng thái nháp để chỉnh sửa và không còn được cộng vào phiếu lương cho đến khi duyệt lại.`,
+                  confirmLabel: 'Hủy duyệt',
+                  tone: 'warning',
+                },
+                draft && {
+                  kind: 'modal',
+                  label: 'Chỉnh sửa thông tin',
+                  icon: 'edit',
+                  form: {
+                    title: 'Sửa đợt thưởng',
+                    size: 'md',
+                    sections: [
+                      {
+                        fields: [
+                          { name: 'name', label: 'Tên đợt thưởng', type: 'text', required: true, colSpan: 2 },
+                          { name: 'payroll_period_id', label: 'Chi trả cùng kỳ lương', type: 'select', options: periodChoices, colSpan: 2 },
+                          { name: 'note', label: 'Ghi chú', type: 'text', colSpan: 2 },
+                        ],
+                      },
+                    ],
+                    initialValues: { name: batch.name, payroll_period_id: batch.payroll_period_id, note: batch.note },
+                    endpoint: `/api/bonus-batches/${batch.id}`,
+                    method: 'PUT',
+                  },
+                },
+                { kind: 'separator' },
+                draft && {
+                  kind: 'delete',
+                  endpoint: `/api/bonus-batches/${batch.id}`,
+                  redirectTo: '/payroll/bonuses',
+                  confirmTitle: 'Xóa đợt thưởng',
+                  confirmMessage: `Đợt thưởng “${batch.name}” sẽ bị xóa vĩnh viễn cùng toàn bộ khoản thưởng của nhân viên. Thao tác này không thể hoàn tác.`,
+                },
+              ]}
+            />
           </>
         }
       />
@@ -159,19 +184,29 @@ export default async function BonusBatchPage({ params }: { params: PageParams })
                 align: 'right',
                 render: (r) =>
                   draft ? (
-                    <div className="flex justify-end gap-1">
-                      <ModalForm
-                        triggerLabel="Sửa"
-                        triggerSize="sm"
-                        triggerVariant="secondary"
-                        title={`Sửa thưởng: ${r.employee_name}`}
-                        sections={itemSections(employees, true)}
-                        initialValues={r as unknown as Record<string, unknown>}
-                        endpoint={`/api/bonus-items/${r.id}`}
-                        method="PUT"
-                      />
-                      <DeleteButton endpoint={`/api/bonus-items/${r.id}`} />
-                    </div>
+                    <ActionMenu
+                      items={[
+                        {
+                          kind: 'modal',
+                          label: 'Chỉnh sửa',
+                          icon: 'edit',
+                          form: {
+                            title: `Sửa thưởng: ${r.employee_name}`,
+                            sections: itemSections(employees, true),
+                            initialValues: r as unknown as Record<string, unknown>,
+                            endpoint: `/api/bonus-items/${r.id}`,
+                            method: 'PUT',
+                          },
+                        },
+                        { kind: 'separator' },
+                        {
+                          kind: 'delete',
+                          endpoint: `/api/bonus-items/${r.id}`,
+                          confirmTitle: 'Xóa khoản thưởng',
+                          confirmMessage: `Khoản thưởng ${formatCurrency(r.amount)} của ${r.employee_name} sẽ bị xóa khỏi đợt thưởng. Thao tác này không thể hoàn tác.`,
+                        },
+                      ]}
+                    />
                   ) : null,
               },
             ]}

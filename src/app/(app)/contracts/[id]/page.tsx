@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ActionButton, DeleteButton } from '@/components/ui/ActionButton';
+import { ActionButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -34,29 +35,39 @@ export default async function ContractDetailPage({ params }: { params: PageParam
                   Tạo văn bản từ mẫu
                 </LinkButton>
               )}
-              {canManage && (
-                <LinkButton href={`/contracts/documents?search=${encodeURIComponent(c.contract_no)}`} variant="ghost">
-                  Văn bản liên quan
-                </LinkButton>
-              )}
-              {canManage && c.status !== 'terminated' && (
-                <LinkButton href={`/contracts/${c.id}/edit`} variant="secondary">
-                  Sửa
-                </LinkButton>
-              )}
               {canManage && c.status === 'active' && (
                 <ActionButton
                   endpoint={`/api/contracts/${c.id}/terminate`}
                   variant="danger"
                   size="md"
-                  promptMessage="Lý do chấm dứt hợp đồng:"
+                  promptTitle="Chấm dứt hợp đồng"
+                  confirmMessage={`Hợp đồng ${c.contract_no} của ${c.employee_name} sẽ chuyển sang trạng thái đã chấm dứt. Thao tác này không thể hoàn tác.`}
+                  promptMessage="Lý do chấm dứt hợp đồng"
                   promptField="termination_reason"
                   promptRequired
+                  confirmLabel="Chấm dứt hợp đồng"
                 >
                   Chấm dứt HĐ
                 </ActionButton>
               )}
-              {canManage && c.status === 'draft' && <DeleteButton endpoint={`/api/contracts/${c.id}`} redirectTo="/contracts" />}
+              {canManage && (
+                <ActionMenu
+                  variant="button"
+                  label="Thao tác"
+                  items={[
+                    { kind: 'link', label: 'Văn bản liên quan', icon: 'view', href: `/contracts/documents?search=${encodeURIComponent(c.contract_no)}` },
+                    c.status !== 'terminated' && { kind: 'link', label: 'Chỉnh sửa', icon: 'edit', href: `/contracts/${c.id}/edit` },
+                    { kind: 'separator' },
+                    c.status === 'draft' && {
+                      kind: 'delete',
+                      endpoint: `/api/contracts/${c.id}`,
+                      redirectTo: '/contracts',
+                      confirmTitle: 'Xóa hợp đồng',
+                      confirmMessage: `Hợp đồng nháp ${c.contract_no} của ${c.employee_name} sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                    },
+                  ]}
+                />
+              )}
             </>
           }
         />

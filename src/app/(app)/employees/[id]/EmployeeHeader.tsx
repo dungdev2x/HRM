@@ -1,4 +1,4 @@
-import { DeleteButton } from '@/components/ui/ActionButton';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { StatusBadge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { TabNav } from '@/components/ui/misc';
@@ -39,10 +39,21 @@ export function EmployeeHeader({ employee, active, canManage }: EmployeeHeaderPr
                 <LinkButton href={`/contracts/documents/new?employee_id=${employee.id}`} variant="secondary">
                   Tạo văn bản
                 </LinkButton>
-                <LinkButton href={`${base}/edit`} variant="secondary">
-                  Sửa hồ sơ
-                </LinkButton>
-                <DeleteButton endpoint={`/api/employees/${employee.id}`} redirectTo="/employees" />
+                <ActionMenu
+                  variant="button"
+                  label="Thao tác"
+                  items={[
+                    { kind: 'link', label: 'Chỉnh sửa hồ sơ', icon: 'edit', href: `${base}/edit` },
+                    { kind: 'separator' },
+                    {
+                      kind: 'delete',
+                      endpoint: `/api/employees/${employee.id}`,
+                      redirectTo: '/employees',
+                      confirmTitle: 'Xóa hồ sơ nhân viên',
+                      confirmMessage: `Hồ sơ của nhân viên “${employee.full_name}” sẽ bị xóa khỏi danh sách. Thao tác này không thể hoàn tác.`,
+                    },
+                  ]}
+                />
               </>
             )}
           </>

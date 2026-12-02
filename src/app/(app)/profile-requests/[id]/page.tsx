@@ -63,7 +63,7 @@ export default async function ProfileRequestDetailPage({ params }: { params: Pag
           <>
             <StatusBadge value={req.status} labels={PROFILE_REQUEST_STATUS_LABELS} />
             {own && req.status === 'pending' && (
-              <ActionButton endpoint={`/api/profile-requests/${req.id}/cancel`} variant="secondary" size="md" confirmMessage="Hủy đề nghị này?">
+              <ActionButton endpoint={`/api/profile-requests/${req.id}/cancel`} variant="secondary" size="md" confirmTitle="Hủy đề nghị cập nhật hồ sơ" confirmMessage="Đề nghị sẽ bị hủy và không được gửi tới phòng Nhân sự để duyệt. Thao tác này không thể hoàn tác." confirmLabel="Hủy đề nghị" tone="danger">
                 Hủy đề nghị
               </ActionButton>
             )}
