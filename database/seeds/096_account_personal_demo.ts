@@ -330,6 +330,47 @@ export default async function seedAccountPersonal(conn: Connection): Promise<voi
     }
   }
 
+  // Checklist tiep nhan / nghi viec con viec dang cho de "Viec cua toi" o /onboarding co du lieu
+  const [pendingItems] = await conn.query<RowDataPacket[]>(
+    "SELECT 1 FROM employee_checklist_items i JOIN employee_checklists c ON c.id = i.checklist_id WHERE c.status = 'in_progress' AND i.status = 'pending' LIMIT 1",
+  );
+  if (pendingItems.length === 0) {
+    // 1) Mo lai cac viec cuoi cua checklist tiep nhan gan nhat (nhan vien thu viec)
+    const [lastOnb] = await conn.query<RowDataPacket[]>(
+      "SELECT id FROM employee_checklists WHERE checklist_type = 'onboarding' AND status = 'in_progress' ORDER BY reference_date DESC LIMIT 1",
+    );
+    if (lastOnb[0]) {
+      const [items] = await conn.query<RowDataPacket[]>('SELECT id FROM employee_checklist_items WHERE checklist_id = ? ORDER BY sort_order DESC LIMIT 4', [lastOnb[0].id]);
+      for (const [i, it] of items.entries()) {
+        await conn.query("UPDATE employee_checklist_items SET status = 'pending', done_by = NULL, done_at = NULL, due_date = ? WHERE id = ?", [workday(2 + i * 2), it.id]);
+      }
+    }
+    // 2) Checklist nghi viec cho nhan vien co don nghi viec dang cho duyet
+    const [resign] = await conn.query<RowDataPacket[]>(
+      "SELECT r.employee_id, r.expected_last_day, e.manager_id FROM resignation_requests r JOIN employees e ON e.id = r.employee_id WHERE r.status IN ('pending','approved') ORDER BY r.id DESC LIMIT 1",
+    );
+    const [offTpl] = await conn.query<RowDataPacket[]>("SELECT id FROM checklist_templates WHERE checklist_type = 'offboarding' AND is_active = 1 ORDER BY is_default DESC, id LIMIT 1");
+    if (resign[0] && offTpl[0]) {
+      const r = resign[0];
+      const ref = ymd(new Date(r.expected_last_day));
+      const [ex] = await conn.query<RowDataPacket[]>("SELECT 1 FROM employee_checklists WHERE employee_id = ? AND checklist_type = 'offboarding' LIMIT 1", [r.employee_id]);
+      if (ex.length === 0) {
+        const clId = await insert(conn, 'employee_checklists', { employee_id: Number(r.employee_id), template_id: Number(offTpl[0].id), checklist_type: 'offboarding', reference_date: ref, status: 'in_progress', created_by: hr });
+        const [tItems] = await conn.query<RowDataPacket[]>('SELECT title, description, assignee_type, due_offset_days, sort_order FROM checklist_template_items WHERE template_id = ? ORDER BY sort_order', [offTpl[0].id]);
+        const mgrUser = r.manager_id ? userOfEmp(Number(r.manager_id)) : null;
+        const ownUser = userOfEmp(Number(r.employee_id));
+        for (const it of tItems) {
+          const due = ymd(new Date(new Date(ref).getTime() + Number(it.due_offset_days) * 86400000));
+          const assignee = it.assignee_type === 'manager' ? mgrUser : it.assignee_type === 'employee' ? ownUser : null;
+          await insert(conn, 'employee_checklist_items', {
+            checklist_id: clId, title: String(it.title), description: it.description ?? null, assignee_type: String(it.assignee_type),
+            assignee_user_id: assignee, due_date: due, status: 'pending', sort_order: Number(it.sort_order),
+          });
+        }
+      }
+    }
+  }
+
   // Don cho duyet cua nhan vien phong CNTT -> hop duyet cua tai khoan quan ly
   const it: [string, 'leave' | 'overtime' | 'adjustment'][] = [
     ['NV0008', 'leave'],

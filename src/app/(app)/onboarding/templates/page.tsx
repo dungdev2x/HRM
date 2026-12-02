@@ -10,7 +10,7 @@ import { listChecklistTemplates } from '@/services/onboarding.service';
 import { CHECKLIST_TYPE_LABELS } from '@/types/onboarding';
 import { checklistTemplateSections } from './form-config';
 
-export const metadata = { title: 'Mẫu checklist' };
+export const metadata = { title: 'Mẫu danh sách công việc' };
 
 export default async function ChecklistTemplatesPage() {
   await requirePageAccess('onboarding', 'manage');
@@ -18,13 +18,13 @@ export default async function ChecklistTemplatesPage() {
   return (
     <>
       <PageHeader
-        title="Mẫu checklist"
+        title="Mẫu danh sách công việc"
         description="Việc cần làm khi tiếp nhận nhân viên mới và khi nhân viên nghỉ việc"
         actions={
           <span data-tour="checklist-template-create">
             <ModalForm
               triggerLabel="+ Tạo mẫu"
-              title="Tạo mẫu checklist"
+              title="Tạo mẫu danh sách công việc"
               size="md"
               endpoint="/api/checklist-templates"
               method="POST"
@@ -39,7 +39,7 @@ export default async function ChecklistTemplatesPage() {
         <DataTable
           rows={rows}
           rowKey={(r) => r.id}
-          emptyText="Chưa có mẫu checklist"
+          emptyText="Chưa có mẫu danh sách công việc"
           columns={[
             {
               key: 'name',
@@ -69,8 +69,8 @@ export default async function ChecklistTemplatesPage() {
                     {
                       kind: 'delete',
                       endpoint: `/api/checklist-templates/${r.id}`,
-                      confirmTitle: 'Xóa mẫu checklist',
-                      confirmMessage: `Mẫu “${r.name}” cùng danh sách công việc trong mẫu sẽ bị xóa vĩnh viễn. Các checklist đã tạo từ mẫu này không bị ảnh hưởng.`,
+                      confirmTitle: 'Xóa mẫu danh sách công việc',
+                      confirmMessage: `Mẫu “${r.name}” cùng danh sách công việc trong mẫu sẽ bị xóa vĩnh viễn. Các danh sách công việc đã tạo từ mẫu này không bị ảnh hưởng.`,
                     },
                   ]}
                 />

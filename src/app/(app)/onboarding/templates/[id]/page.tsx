@@ -10,7 +10,7 @@ import { getChecklistTemplate } from '@/services/onboarding.service';
 import { CHECKLIST_ASSIGNEE_LABELS, CHECKLIST_TYPE_LABELS } from '@/types/onboarding';
 import { checklistTemplateSections, templateItemSections } from '../form-config';
 
-export const metadata = { title: 'Mẫu checklist' };
+export const metadata = { title: 'Mẫu danh sách công việc' };
 
 function offsetLabel(days: number): string {
   if (days === 0) return 'Đúng ngày mốc';
@@ -27,7 +27,7 @@ export default async function ChecklistTemplateDetailPage({ params }: { params: 
       <PageHeader
         title={template.name}
         description={CHECKLIST_TYPE_LABELS[template.checklist_type]}
-        breadcrumbs={[{ label: 'Mẫu checklist', href: '/onboarding/templates' }, { label: template.name }]}
+        breadcrumbs={[{ label: 'Mẫu danh sách công việc', href: '/onboarding/templates' }, { label: template.name }]}
         actions={
           <ActionMenu
             variant="button"
@@ -38,8 +38,8 @@ export default async function ChecklistTemplateDetailPage({ params }: { params: 
                 label: 'Xóa mẫu',
                 endpoint: `/api/checklist-templates/${template.id}`,
                 redirectTo: '/onboarding/templates',
-                confirmTitle: 'Xóa mẫu checklist',
-                confirmMessage: `Mẫu “${template.name}” cùng danh sách công việc trong mẫu sẽ bị xóa vĩnh viễn. Các checklist đã tạo từ mẫu này không bị ảnh hưởng.`,
+                confirmTitle: 'Xóa mẫu danh sách công việc',
+                confirmMessage: `Mẫu “${template.name}” cùng danh sách công việc trong mẫu sẽ bị xóa vĩnh viễn. Các danh sách công việc đã tạo từ mẫu này không bị ảnh hưởng.`,
               },
             ]}
           />
@@ -119,7 +119,7 @@ export default async function ChecklistTemplateDetailPage({ params }: { params: 
                           kind: 'delete',
                           endpoint: `/api/checklist-template-items/${i.id}`,
                           confirmTitle: 'Xóa công việc khỏi mẫu',
-                          confirmMessage: `Công việc “${i.title}” sẽ bị xóa khỏi mẫu checklist. Thao tác này không thể hoàn tác.`,
+                          confirmMessage: `Công việc “${i.title}” sẽ bị xóa khỏi mẫu danh sách công việc. Thao tác này không thể hoàn tác.`,
                         },
                       ]}
                     />
@@ -135,7 +135,7 @@ export default async function ChecklistTemplateDetailPage({ params }: { params: 
             method="PUT"
             initialValues={template as unknown as Record<string, unknown>}
             sections={checklistTemplateSections()}
-            successMessage="Đã lưu mẫu checklist"
+            successMessage="Đã lưu mẫu danh sách công việc"
           />
           <p className="mt-4 text-xs text-slate-500">
             Mẫu mặc định tự áp dụng khi thêm nhân viên mới hoặc tuyển ứng viên (tiếp nhận) và khi đơn nghỉ việc được duyệt (nghỉ việc).

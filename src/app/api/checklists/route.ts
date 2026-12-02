@@ -23,7 +23,7 @@ export const POST = withAuth(
     const input = await parseBody(req, createChecklistSchema);
     const id = await createChecklistManual(input, user);
     await writeAudit({ user, action: 'create', entity: 'employee_checklist', entityId: id, changes: input, req });
-    return created({ id }, 'Đã tạo checklist');
+    return created({ id }, 'Đã tạo danh sách công việc');
   },
   { module: 'onboarding', action: 'manage' },
 );

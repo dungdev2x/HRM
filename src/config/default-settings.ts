@@ -199,8 +199,8 @@ export const DEFAULT_SETTINGS: SettingDefinition[] = [
     value: 'true',
     value_type: 'boolean',
     group_name: 'onboarding',
-    label: 'Tự tạo checklist khi tuyển mới / nghỉ việc',
-    description: 'Dùng mẫu checklist mặc định',
+    label: 'Tự tạo danh sách công việc khi tuyển mới / nghỉ việc',
+    description: 'Dùng mẫu danh sách công việc mặc định',
   },
   {
     key: 'onboarding.probation_review_days',

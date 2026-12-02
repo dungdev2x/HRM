@@ -33,14 +33,14 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader
-        title="Checklist tiếp nhận & nghỉ việc"
+        title="Danh sách công việc tiếp nhận & nghỉ việc"
         description="Các việc cần làm khi nhân viên mới vào và khi nhân viên nghỉ việc"
         actions={
           canManage && (
             <span data-tour="onboarding-create">
               <ModalForm
-                triggerLabel="+ Tạo checklist"
-                title="Tạo checklist cho nhân viên"
+                triggerLabel="+ Tạo danh sách công việc"
+                title="Tạo danh sách công việc cho nhân viên"
                 description="Công việc lấy từ mẫu, hạn từng việc tính theo ngày mốc."
                 endpoint="/api/checklists"
                 method="POST"
@@ -54,7 +54,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
                       { name: 'reference_date', label: 'Ngày mốc (ngày vào làm hoặc ngày làm việc cuối)', type: 'date', required: true },
                       {
                         name: 'template_id',
-                        label: 'Mẫu checklist',
+                        label: 'Mẫu danh sách công việc',
                         type: 'select',
                         options: templates.filter((t) => t.is_active).map((t) => ({ value: t.id, label: `${t.name} (${CHECKLIST_TYPE_LABELS[t.checklist_type]})` })),
                         helpText: 'Để trống: dùng mẫu mặc định của loại đã chọn',
@@ -99,7 +99,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           </div>
         </Card>
 
-        <Card title="Checklist nhân viên" flush>
+        <Card title="Danh sách công việc của nhân viên" flush>
           <FilterBar
             basePath="/onboarding"
             values={{ ...sp, status: sp.status ?? 'in_progress' }}
@@ -112,7 +112,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           <DataTable
             rows={checklists}
             rowKey={(c) => c.id}
-            emptyText="Không có checklist"
+            emptyText="Chưa có danh sách công việc"
             columns={[
               {
                 key: 'employee_name',

@@ -83,7 +83,7 @@ export default async function ProbationReviewPage({ params }: { params: PagePara
                 )}
                 {canManage && r.hr_decision === 'fail' && (
                   <LinkButton href="/onboarding" variant="secondary" size="sm">
-                    Tạo checklist nghỉ việc
+                    Tạo danh sách công việc nghỉ việc
                   </LinkButton>
                 )}
               </div>
@@ -172,7 +172,7 @@ export default async function ProbationReviewPage({ params }: { params: PagePara
                 />
                 <p className="mt-3 text-xs text-slate-500">
                   Đạt: nhân viên chuyển sang “Đang làm việc” (nên tạo hợp đồng chính thức). Gia hạn: cập nhật ngày kết thúc thử việc. Không đạt: ghi
-                  nhận vào hồ sơ, sau đó tạo checklist nghỉ việc.
+                  nhận vào hồ sơ, sau đó tạo danh sách công việc nghỉ việc.
                 </p>
                 {r.status === 'pending_manager' && <p className="mt-1 text-xs text-amber-600">Quản lý chưa gửi đánh giá; Nhân sự vẫn có thể quyết định trực tiếp.</p>}
               </div>

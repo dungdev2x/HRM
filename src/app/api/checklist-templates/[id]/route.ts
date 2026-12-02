@@ -16,7 +16,7 @@ export const PUT = withAuth<Params>(
     const input = await parseBody(req, checklistTemplateSchema);
     await updateChecklistTemplate(id, input);
     await writeAudit({ user, action: 'update', entity: 'checklist_template', entityId: id, changes: input, req });
-    return ok({ id }, 'Đã lưu mẫu checklist');
+    return ok({ id }, 'Đã lưu mẫu danh sách công việc');
   },
   { module: 'onboarding', action: 'manage' },
 );
@@ -26,7 +26,7 @@ export const DELETE = withAuth<Params>(
     const id = parseId(params.id);
     await deleteChecklistTemplate(id);
     await writeAudit({ user, action: 'delete', entity: 'checklist_template', entityId: id, req });
-    return ok(null, 'Đã xóa mẫu checklist');
+    return ok(null, 'Đã xóa mẫu danh sách công việc');
   },
   { module: 'onboarding', action: 'manage' },
 );

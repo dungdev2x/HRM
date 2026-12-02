@@ -61,11 +61,11 @@ export default async function ChecklistDetailPage({ params }: { params: PagePara
                   items={[
                     {
                       kind: 'delete',
-                      label: 'Xóa checklist',
+                      label: 'Xóa danh sách công việc',
                       endpoint: `/api/checklists/${c.id}`,
                       redirectTo: '/onboarding',
-                      confirmTitle: 'Xóa checklist',
-                      confirmMessage: `Checklist ${CHECKLIST_TYPE_LABELS[c.checklist_type].toLowerCase()} của ${c.employee_name} cùng toàn bộ công việc và tiến độ sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
+                      confirmTitle: 'Xóa danh sách công việc',
+                      confirmMessage: `Danh sách công việc ${CHECKLIST_TYPE_LABELS[c.checklist_type].toLowerCase()} của ${c.employee_name} cùng toàn bộ công việc và tiến độ sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác.`,
                     },
                   ]}
                 />
@@ -95,7 +95,7 @@ export default async function ChecklistDetailPage({ params }: { params: PagePara
           <DataTable
             rows={items}
             rowKey={(i) => i.id}
-            emptyText="Checklist chưa có công việc"
+            emptyText="Danh sách chưa có công việc nào"
             columns={[
               {
                 key: 'title',

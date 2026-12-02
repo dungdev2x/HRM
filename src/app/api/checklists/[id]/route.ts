@@ -11,7 +11,7 @@ export const DELETE = withAuth<Params>(
     const id = parseId(params.id);
     await deleteChecklist(id);
     await writeAudit({ user, action: 'delete', entity: 'employee_checklist', entityId: id, req });
-    return ok(null, 'Đã xóa checklist');
+    return ok(null, 'Đã xóa danh sách công việc');
   },
   { module: 'onboarding', action: 'manage' },
 );

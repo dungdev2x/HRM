@@ -202,7 +202,7 @@ export const TOURS: TourDefinition[] = [
         path: '/onboarding',
         target: 'page-title',
         title: 'Tiếp nhận & nghỉ việc',
-        body: 'Nhân viên mới tự có checklist tiếp nhận như cấp tài khoản, thiết bị, đào tạo hội nhập. Khi nghỉ việc có checklist bàn giao và thu hồi tài sản.',
+        body: 'Nhân viên mới tự có danh sách công việc tiếp nhận như cấp tài khoản, thiết bị, đào tạo hội nhập. Khi nghỉ việc có danh sách công việc bàn giao và thu hồi tài sản.',
       },
       {
         path: '/attendance/summary',

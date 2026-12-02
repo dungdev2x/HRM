@@ -10,7 +10,7 @@ import {
 
 export const checklistTemplateSchema = z.object({
   name: requiredString('Tên mẫu', 200),
-  checklist_type: z.enum(CHECKLIST_TYPES, { error: 'Loại checklist không hợp lệ' }),
+  checklist_type: z.enum(CHECKLIST_TYPES, { error: 'Loại danh sách công việc không hợp lệ' }),
   description: optionalString(500),
   is_default: bool(),
   is_active: bool(),
@@ -30,7 +30,7 @@ export type MoveItemInput = z.infer<typeof moveItemSchema>;
 
 export const createChecklistSchema = z.object({
   employee_id: requiredId('Nhân viên'),
-  checklist_type: z.enum(CHECKLIST_TYPES, { error: 'Loại checklist không hợp lệ' }),
+  checklist_type: z.enum(CHECKLIST_TYPES, { error: 'Loại danh sách công việc không hợp lệ' }),
   template_id: optionalId(),
   reference_date: requiredDate('Ngày mốc'),
 });
