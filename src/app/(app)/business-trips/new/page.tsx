@@ -19,7 +19,7 @@ export default async function NewBusinessTripPage() {
 
   const fields: FormFieldConfig[] = [
     ...(isManager
-      ? [{ name: 'employee_id', label: 'Nhân viên', type: 'select' as const, options: employees, helpText: 'Để trống = tạo cho chính bạn', colSpan: 2 as const }]
+      ? [{ name: 'employee_id', label: 'Nhân viên', type: 'select' as const, options: employees, helpText: 'Để trống nếu đăng ký cho chính bạn', colSpan: 2 as const }]
       : []),
     { name: 'destination', label: 'Nơi công tác', type: 'text', required: true, placeholder: 'VD: Chi nhánh TP. Hồ Chí Minh' },
     { name: 'transport', label: 'Phương tiện', type: 'select', required: true, options: toOptions(TRANSPORT_LABELS) },

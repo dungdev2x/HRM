@@ -14,7 +14,7 @@ export function userFormSections(employees: SelectOption[], roles: SelectOption[
           label: 'Liên kết hồ sơ nhân viên',
           type: 'select',
           options: employees,
-          helpText: 'Bắt buộc để dùng chức năng tự phục vụ (chấm công, nghỉ phép, phiếu lương...)',
+          helpText: 'Cần liên kết để dùng chấm công, nghỉ phép, phiếu lương',
         },
         {
           name: 'password',

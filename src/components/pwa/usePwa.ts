@@ -86,7 +86,7 @@ export function usePwa(): PwaState {
       }
       if (!SW_ENABLED) {
         setPush('disabled');
-        setPushMessage('Thông báo đẩy chỉ hoạt động ở bản chạy chính thức (production)');
+        setPushMessage('Thông báo đẩy chỉ hoạt động trên bản chính thức');
         return;
       }
       try {

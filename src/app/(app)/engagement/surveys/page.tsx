@@ -15,7 +15,7 @@ export const metadata = { title: 'Khảo sát' };
 
 function period(s: SurveyWithStats): string {
   if (!s.start_date && !s.end_date) return '—';
-  return `${formatDate(s.start_date)} → ${s.end_date ? formatDate(s.end_date) : 'không thời hạn'}`;
+  return `${formatDate(s.start_date)} – ${s.end_date ? formatDate(s.end_date) : 'không thời hạn'}`;
 }
 
 export default async function SurveysPage() {
@@ -28,7 +28,7 @@ export default async function SurveysPage() {
     const closed = surveys.filter((s) => s.status === 'closed');
     return (
       <>
-        <PageHeader title="Khảo sát" description="Ý kiến của bạn giúp công ty cải thiện môi trường làm việc. Khảo sát ẩn danh không gắn câu trả lời với tên bạn." />
+        <PageHeader title="Khảo sát" description="Khảo sát ẩn danh không gắn câu trả lời với tên của bạn" />
         <div className="space-y-6">
           <Card title={`Đang mở (${open.length})`} flush>
             {open.length === 0 ? (
@@ -76,7 +76,7 @@ export default async function SurveysPage() {
     <>
       <PageHeader
         title="Khảo sát"
-        description="Tạo khảo sát eNPS / khảo sát nhanh, theo dõi tỷ lệ tham gia và kết quả"
+        description="Tạo khảo sát eNPS hoặc khảo sát nhanh, theo dõi tỷ lệ tham gia và kết quả"
         actions={
           <span data-tour="surveys-create">
             <LinkButton href="/engagement/surveys/new">+ Tạo khảo sát</LinkButton>
@@ -92,7 +92,7 @@ export default async function SurveysPage() {
               series={[{ name: 'eNPS', values: trend.map((t) => t.score) }]}
               height={200}
             />
-            <p className="mt-2 text-xs text-slate-500">eNPS = % người chấm 9–10 trừ % người chấm 0–6, thang từ −100 đến 100.</p>
+            <p className="mt-2 text-xs text-slate-500">eNPS bằng tỷ lệ người chấm 9–10 trừ tỷ lệ người chấm 0–6, thang từ −100 đến 100.</p>
           </Card>
         )}
         <Card flush title={`Danh sách khảo sát (${surveys.length})`}>

@@ -39,12 +39,12 @@ export default async function BusinessTripDetailPage({ params }: { params: PageP
             <StatusBadge value={trip.status} labels={BUSINESS_TRIP_STATUS_LABELS} />
             {trip.status === 'pending' && canDecide && <ApprovalButtons endpoint={`/api/business-trips/${trip.id}/approve`} />}
             {completable && (
-              <ActionButton endpoint={`/api/business-trips/${trip.id}/complete`} variant="success" size="md" confirmMessage="Đánh dấu đã hoàn thành chuyến công tác?">
+              <ActionButton endpoint={`/api/business-trips/${trip.id}/complete`} variant="success" size="md" confirmTitle="Hoàn thành chuyến công tác" confirmMessage="Chuyến công tác sẽ được đánh dấu là đã hoàn thành.">
                 Hoàn thành
               </ActionButton>
             )}
             {cancellable && (
-              <ActionButton endpoint={`/api/business-trips/${trip.id}/cancel`} size="md" confirmMessage="Hủy đơn công tác này?">
+              <ActionButton endpoint={`/api/business-trips/${trip.id}/cancel`} size="md" confirmTitle="Hủy đơn công tác" confirmMessage="Đơn công tác sẽ bị hủy và không được xử lý tiếp.">
                 Hủy đơn
               </ActionButton>
             )}

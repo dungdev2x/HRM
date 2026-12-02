@@ -93,7 +93,7 @@ export default async function AssetDetailPage({ params }: { params: PageParams }
               items={[
                 { label: 'Loại tài sản', value: asset.category_name },
                 { label: 'Phòng ban quản lý', value: asset.department_name },
-                { label: 'Hãng / Model', value: [asset.brand, asset.model].filter(Boolean).join(' / ') },
+                { label: 'Hãng, model', value: [asset.brand, asset.model].filter(Boolean).join(' / ') },
                 { label: 'Số serial', value: asset.serial_no },
                 { label: 'Trạng thái', value: <StatusBadge value={asset.status} labels={ASSET_STATUS_LABELS} /> },
                 { label: 'Tình trạng', value: label(ASSET_CONDITION_LABELS, asset.asset_condition) },
@@ -135,7 +135,7 @@ export default async function AssetDetailPage({ params }: { params: PageParams }
                 items={[
                   { label: 'Thời gian khấu hao', value: `${depreciation.depreciation_months} tháng` },
                   { label: 'Đã sử dụng', value: `${depreciation.months_used} tháng` },
-                  { label: 'Khấu hao / tháng', value: formatCurrency(depreciation.monthly_depreciation) },
+                  { label: 'Khấu hao mỗi tháng', value: formatCurrency(depreciation.monthly_depreciation) },
                   { label: 'Lũy kế', value: formatCurrency(depreciation.accumulated_depreciation) },
                   {
                     label: 'Giá trị còn lại',
@@ -145,7 +145,7 @@ export default async function AssetDetailPage({ params }: { params: PageParams }
                 ]}
               />
             ) : (
-              <p className="text-sm text-slate-500">Cần có giá mua, ngày mua và số tháng khấu hao của loại tài sản để tính giá trị còn lại.</p>
+              <p className="text-sm text-slate-500">Cần nhập giá mua, ngày mua và số tháng khấu hao của loại tài sản để tính giá trị còn lại.</p>
             )}
           </Card>
         </div>

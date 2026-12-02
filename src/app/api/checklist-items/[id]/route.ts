@@ -7,7 +7,7 @@ export const PUT = withAuth<{ id: string }>(
   async ({ req, params, user }) => {
     const input = await parseBody(req, updateChecklistItemSchema);
     const result = await updateChecklistItem(parseId(params.id), input, user);
-    return ok(result, result.completed ? 'Đã cập nhật. Checklist đã hoàn thành!' : 'Đã cập nhật công việc');
+    return ok(result, result.completed ? 'Đã cập nhật. Checklist đã hoàn thành' : 'Đã cập nhật công việc');
   },
   { module: 'onboarding' },
 );

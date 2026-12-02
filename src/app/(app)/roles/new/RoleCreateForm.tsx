@@ -130,7 +130,7 @@ export function RoleCreateForm({ templates }: { templates: RoleTemplate[] }) {
               className="input"
               value={name}
               onChange={(e) => onNameChange(e.target.value)}
-              placeholder="vd: Trưởng nhóm kinh doanh"
+              placeholder="VD: Trưởng nhóm kinh doanh"
               required
               autoFocus
             />
@@ -164,7 +164,7 @@ export function RoleCreateForm({ templates }: { templates: RoleTemplate[] }) {
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Vai trò này dùng cho ai, được làm gì..."
+              placeholder="Vai trò dành cho ai, được làm gì"
             />
             {fieldError('description')}
           </div>

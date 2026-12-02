@@ -17,7 +17,7 @@ export default async function NewDocumentPage({ searchParams }: { searchParams: 
     <>
       <PageHeader title="Tạo văn bản từ mẫu" breadcrumbs={[{ label: 'Văn bản', href: '/contracts/documents' }, { label: 'Tạo mới' }]} />
       {templates.length === 0 ? (
-        <EmptyState title="Chưa có mẫu văn bản nào" description="Hãy tạo mẫu trước" action={<LinkButton href="/contracts/templates/new">+ Tạo mẫu</LinkButton>} />
+        <EmptyState title="Chưa có mẫu văn bản nào" description="Tạo mẫu văn bản trước khi tạo văn bản cho nhân viên" action={<LinkButton href="/contracts/templates/new">+ Tạo mẫu</LinkButton>} />
       ) : (
         <DocumentCreator
           templates={templates}

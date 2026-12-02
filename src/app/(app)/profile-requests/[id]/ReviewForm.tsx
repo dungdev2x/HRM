@@ -77,7 +77,7 @@ export function ReviewForm({ requestId, items }: { requestId: number; items: Rev
     <section className="card" data-tour="profile-request-review">
       <header className="border-b border-slate-200 px-5 py-3">
         <h2 className="text-base font-semibold text-slate-800">Xét duyệt thay đổi</h2>
-        <p className="text-xs text-slate-500">Bỏ tick những thay đổi không chấp nhận để duyệt một phần.</p>
+        <p className="text-xs text-slate-500">Bỏ chọn các thay đổi không chấp nhận để duyệt một phần.</p>
       </header>
       <div className="overflow-x-auto">
         <table className="table-base">

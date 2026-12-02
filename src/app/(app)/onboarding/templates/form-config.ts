@@ -27,9 +27,9 @@ export function templateItemSections(): FormSection[] {
           label: 'Hạn (số ngày so với ngày mốc)',
           type: 'number',
           step: 1,
-          helpText: 'Âm = trước ngày mốc, 0 = đúng ngày, dương = sau ngày mốc',
+          helpText: 'Số âm: trước ngày mốc; 0: đúng ngày mốc; số dương: sau ngày mốc',
         },
-        { name: 'description', label: 'Mô tả / hướng dẫn', type: 'textarea', rows: 2 },
+        { name: 'description', label: 'Mô tả, hướng dẫn', type: 'textarea', rows: 2 },
       ],
     },
   ];

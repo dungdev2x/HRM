@@ -203,7 +203,7 @@ async function readRows(type: ImportType, buffer: ArrayBuffer): Promise<{ row: n
   const { headers, rows } = await readWorkbookRows(buffer);
   const byHeader = new Map(cols.map((c) => [norm(c.header), c.key]));
   const missing = cols.filter((c) => c.required && !headers.some((h) => norm(h) === norm(c.header)));
-  if (missing.length) throw new AppError(`File thiếu cột bắt buộc: ${missing.map((c) => c.header).join(', ')}. Hãy dùng file mẫu.`, 422);
+  if (missing.length) throw new AppError(`File thiếu cột bắt buộc: ${missing.map((c) => c.header).join(', ')}. Vui lòng dùng file mẫu.`, 422);
   const max = await getNumberSetting('imports.max_rows', 2000);
   if (rows.length > max) throw new AppError(`File có ${rows.length} dòng, vượt giới hạn ${max} dòng mỗi lần nhập`, 422);
   if (rows.length === 0) throw new AppError('File không có dòng dữ liệu nào', 422);
@@ -342,7 +342,7 @@ async function checkAttendance(rows: { row: number; data: Record<string, unknown
       if (!lockCache.has(ym)) lockCache.set(ym, await isDateLocked(date));
       if (lockCache.get(ym)) errors.push(`Tháng ${Number(date.slice(5, 7))}/${date.slice(0, 4)} đã khóa công`);
       const k = `${empId}|${date}`;
-      if (seen.has(k)) errors.push('Trùng nhân viên + ngày trong file');
+      if (seen.has(k)) errors.push('Trùng nhân viên và ngày trong file');
       seen.add(k);
     }
     const ok = errors.length === 0 && empId && date && date !== 'invalid';

@@ -41,7 +41,7 @@ export default async function SurveyDetailPage({ params }: { params: PageParams 
                     variant="success"
                     size="md"
                     confirmTitle={survey.status === 'closed' ? 'Mở lại khảo sát' : 'Mở khảo sát'}
-                    confirmMessage="Khảo sát sẽ được mở để nhân viên trả lời và hệ thống sẽ gửi thông báo mời tham gia tới người nhận."
+                    confirmMessage="Nhân viên có thể bắt đầu trả lời và sẽ nhận được thông báo mời tham gia."
                     confirmLabel={survey.status === 'closed' ? 'Mở lại' : 'Mở khảo sát'}
                   >
                     {survey.status === 'closed' ? 'Mở lại' : 'Mở khảo sát'}
@@ -88,7 +88,7 @@ export default async function SurveyDetailPage({ params }: { params: PageParams 
         {survey.description && <Card><p className="text-sm whitespace-pre-line text-slate-700">{survey.description}</p></Card>}
         {survey.answered ? (
           <Card>
-            <p className="text-center text-sm text-emerald-700">✓ Bạn đã trả lời khảo sát này. Cảm ơn bạn đã đóng góp ý kiến!</p>
+            <p className="text-center text-sm text-emerald-700">✓ Bạn đã trả lời khảo sát này. Cảm ơn bạn đã góp ý.</p>
           </Card>
         ) : canAnswer ? (
           <>
@@ -103,10 +103,10 @@ export default async function SurveyDetailPage({ params }: { params: PageParams 
           <Card title="Nội dung câu hỏi">
             <p className="mb-4 text-sm text-slate-500">
               {survey.status === 'draft'
-                ? 'Khảo sát đang ở trạng thái nháp, nhân viên chưa thấy được.'
+                ? 'Khảo sát đang là bản nháp, nhân viên chưa xem được.'
                 : survey.status === 'closed'
                   ? 'Khảo sát đã đóng.'
-                  : 'Khảo sát chưa đến hoặc đã quá thời gian trả lời.'}
+                  : 'Khảo sát chưa mở hoặc đã hết hạn trả lời.'}
             </p>
             <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-700">
               {survey.questions.map((q) => (

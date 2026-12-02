@@ -171,7 +171,7 @@ export function TemplateEditor({ template, employees }: TemplateEditorProps) {
           />
           {err('body_html')}
           <details className="border-t border-slate-200 px-4 py-3 text-sm" open data-tour="merge-fields">
-            <summary className="cursor-pointer font-medium text-slate-700">Trường trộn (bấm để chèn)</summary>
+            <summary className="cursor-pointer font-medium text-slate-700">Trường trộn: bấm để chèn</summary>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               {GROUPS.map((g) => (
                 <div key={g}>
@@ -196,7 +196,7 @@ export function TemplateEditor({ template, employees }: TemplateEditorProps) {
           <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-4 py-2">
             <span className="text-sm font-medium text-slate-700">Xem trước với nhân viên</span>
             <div className="min-w-56 flex-1">
-              <SelectField value={employeeId} onChange={setEmployeeId} options={employees} placeholder="(không chọn — để trống trường nhân viên)" />
+              <SelectField value={employeeId} onChange={setEmployeeId} options={employees} placeholder="Không chọn nhân viên" />
             </div>
           </header>
           <div className="max-h-[760px] flex-1 overflow-auto bg-slate-100 p-4">

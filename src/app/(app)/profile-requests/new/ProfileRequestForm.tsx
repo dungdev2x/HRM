@@ -239,7 +239,7 @@ export function ProfileRequestForm({ current, dependents }: ProfileRequestFormPr
                 <DatePicker value={d.date_of_birth ?? ''} onChange={(v) => setDep(i, { date_of_birth: v || null })} max={new Date().toISOString().slice(0, 10)} />
               </div>
               <div>
-                <label className="label">Số CCCD / định danh</label>
+                <label className="label">Số CCCD hoặc định danh</label>
                 <input className="input" value={d.national_id ?? ''} onChange={(e) => setDep(i, { national_id: e.target.value || null })} />
               </div>
               <div>
@@ -267,7 +267,7 @@ export function ProfileRequestForm({ current, dependents }: ProfileRequestFormPr
         <div className="grid gap-4 p-5 md:grid-cols-2">
           <div className="md:col-span-2">
             <label className="label" htmlFor="pf-reason">
-              Lý do / ghi chú cho phòng Nhân sự
+              Lý do hoặc ghi chú gửi phòng Nhân sự
             </label>
             <textarea id="pf-reason" className="input" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="VD: Đổi tài khoản nhận lương sang ngân hàng mới" />
           </div>

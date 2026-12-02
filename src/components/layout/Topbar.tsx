@@ -163,7 +163,7 @@ export function Topbar({ user, unreadCount, collapsed, navigation, onToggleSideb
             )}
             {pwa.showIosHint && (
               <p className="px-4 py-2 text-xs text-slate-500">
-                Cài lên iPhone/iPad: bấm <strong>Chia sẻ</strong> → <strong>Thêm vào MH chính</strong>.
+                Trên iPhone, iPad: bấm <strong>Chia sẻ</strong> rồi chọn <strong>Thêm vào MH chính</strong>.
               </p>
             )}
 

@@ -138,7 +138,7 @@ export default async function ChecklistTemplateDetailPage({ params }: { params: 
             successMessage="Đã lưu mẫu checklist"
           />
           <p className="mt-4 text-xs text-slate-500">
-            Mẫu mặc định được tự áp dụng khi tạo nhân viên mới / tuyển ứng viên (tiếp nhận) và khi đơn nghỉ việc được duyệt (nghỉ việc).
+            Mẫu mặc định tự áp dụng khi thêm nhân viên mới hoặc tuyển ứng viên (tiếp nhận) và khi đơn nghỉ việc được duyệt (nghỉ việc).
           </p>
         </Card>
       </div>

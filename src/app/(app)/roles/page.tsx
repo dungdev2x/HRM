@@ -22,7 +22,7 @@ export default async function RolesPage() {
     <>
       <PageHeader
         title="Phân quyền"
-        description="Quản lý vai trò và quyền truy cập từng chức năng của hệ thống"
+        description="Quản lý vai trò và quyền truy cập từng chức năng"
         actions={canManage && <LinkButton href="/roles/new">+ Thêm vai trò</LinkButton>}
       />
       <div className="grid gap-6 xl:grid-cols-3">

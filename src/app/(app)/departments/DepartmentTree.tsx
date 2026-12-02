@@ -81,7 +81,7 @@ export function DepartmentTree({ roots }: { roots: DepartmentTreeNode[] }) {
     <div className="p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-slate-500">
         <span>
-          {count(roots)} phòng ban · {total} nhân sự · số dạng <strong>a / b</strong> = trực tiếp / tính cả phòng ban con
+          {count(roots)} phòng ban · {total} nhân sự · <strong>a/b</strong>: số người trực tiếp/gồm cả phòng ban con
         </span>
         <TreeControls />
       </div>

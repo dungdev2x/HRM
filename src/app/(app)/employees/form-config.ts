@@ -21,7 +21,7 @@ export function employeeFormSections(opts: EmployeeFormOptions): FormSection[] {
     {
       title: 'Thông tin cá nhân',
       fields: [
-        { name: 'employee_code', label: 'Mã nhân viên', type: 'text', helpText: 'Để trống để hệ thống tự sinh (NV0001...)' },
+        { name: 'employee_code', label: 'Mã nhân viên', type: 'text', helpText: 'Để trống để hệ thống tự tạo mã (NV0001, NV0002…)' },
         { name: 'full_name', label: 'Họ và tên', type: 'text', required: true },
         { name: 'gender', label: 'Giới tính', type: 'select', required: true, options: toOptions(GENDER_LABELS) },
         { name: 'date_of_birth', label: 'Ngày sinh', type: 'date' },
@@ -73,7 +73,7 @@ export function employeeFormSections(opts: EmployeeFormOptions): FormSection[] {
       title: 'Lương & ngân hàng',
       fields: [
         { name: 'base_salary', label: 'Lương cơ bản (VNĐ)', type: 'money', required: true },
-        { name: 'insurance_salary', label: 'Lương đóng bảo hiểm (VNĐ)', type: 'money', helpText: 'Để trống = dùng lương cơ bản' },
+        { name: 'insurance_salary', label: 'Lương đóng bảo hiểm (VNĐ)', type: 'money', helpText: 'Để trống nếu bằng lương cơ bản' },
         {
           name: 'pit_method',
           label: 'Cách tính thuế TNCN',

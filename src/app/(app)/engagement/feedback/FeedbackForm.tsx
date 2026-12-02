@@ -43,7 +43,7 @@ export function FeedbackForm({ departments }: { departments: { value: string; la
     return (
       <div className="space-y-3 text-sm" role="status">
         <p className="font-medium text-emerald-700">✓ Đã gửi góp ý ẩn danh.</p>
-        <p className="text-slate-600">Mã tra cứu của bạn (chỉ hiện lần này, hãy lưu lại):</p>
+        <p className="text-slate-600">Mã tra cứu của bạn. Mã chỉ hiện một lần, vui lòng lưu lại:</p>
         <p className="rounded-md border-2 border-dashed border-brand-300 bg-brand-50 py-3 text-center font-mono text-xl font-bold tracking-widest text-brand-800">{pretty(code)}</p>
         <div className="flex gap-2">
           <button

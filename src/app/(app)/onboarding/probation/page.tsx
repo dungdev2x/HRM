@@ -29,12 +29,12 @@ export default async function ProbationPage({ searchParams }: { searchParams: Pa
     <>
       <PageHeader
         title="Đánh giá thử việc"
-        description="Quản lý đánh giá → Nhân sự quyết định: đạt (chuyển chính thức), gia hạn hoặc không đạt"
+        description="Quản lý đánh giá, Nhân sự quyết định đạt, gia hạn hoặc không đạt"
         actions={
           canManage && (
             <>
               <ActionButton endpoint="/api/probation-reviews/generate" variant="secondary" size="md">
-                Tạo phiếu cho NV sắp hết thử việc
+                Tạo phiếu cho nhân viên sắp hết thử việc
               </ActionButton>
               <span data-tour="probation-create">
                 <ModalForm

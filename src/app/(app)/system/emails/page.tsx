@@ -32,10 +32,10 @@ export default async function EmailsPage({ searchParams }: { searchParams: PageS
     <>
       <PageHeader
         title="Email hệ thống"
-        description="Hàng đợi và lịch sử email gửi tự động (thông báo, đặt lại mật khẩu, phiếu lương…)"
+        description="Hàng đợi và lịch sử email hệ thống gửi tự động"
         actions={
           <>
-            {smtp ? <Badge tone="green">SMTP đã cấu hình</Badge> : <Badge tone="orange">Chưa cấu hình SMTP — email chỉ được lưu lại</Badge>}
+            {smtp ? <Badge tone="green">SMTP đã cấu hình</Badge> : <Badge tone="orange">Chưa cấu hình SMTP, email chỉ được lưu lại</Badge>}
             {can(user.role, 'system', 'manage') && (
               <span data-tour="emails-send-pending">
                 <ActionButton endpoint="/api/system/emails/send-pending" variant="primary" size="md">

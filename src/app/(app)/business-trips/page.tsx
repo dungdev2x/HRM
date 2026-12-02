@@ -99,7 +99,7 @@ export default async function BusinessTripsPage({ searchParams }: { searchParams
         const isOwner = r.employee_id === user.employee_id;
         const cancellable = r.status === 'pending' ? isOwner || isManager : r.status === 'approved' && (isManager || (isOwner && r.start_date > today));
         return cancellable ? (
-          <ActionButton endpoint={`/api/business-trips/${r.id}/cancel`} confirmMessage="Hủy đơn công tác này?">
+          <ActionButton endpoint={`/api/business-trips/${r.id}/cancel`} confirmTitle="Hủy đơn công tác" confirmMessage="Đơn công tác sẽ bị hủy và không được xử lý tiếp.">
             Hủy
           </ActionButton>
         ) : null;

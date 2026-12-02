@@ -99,7 +99,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: PageS
     <>
       <PageHeader
         title={mine && !canManage ? 'Tài sản của tôi' : 'Tài sản'}
-        description={mine ? 'Danh sách tài sản công ty đang cấp phát cho bạn' : 'Quản lý tài sản, thiết bị và lịch sử cấp phát'}
+        description={mine ? 'Tài sản công ty đang cấp phát cho bạn' : 'Quản lý tài sản, thiết bị và lịch sử cấp phát'}
         actions={
           canManage && (
             <>

@@ -21,12 +21,12 @@ export async function ManagerSection({ s }: { s: ManagerStats }) {
           label="Chờ bạn duyệt"
           value={pendingTotal}
           tone={pendingTotal > 0 ? 'warning' : 'good'}
-          hint={`${s.pending.leave} phép · ${s.pending.overtime} OT · ${s.pending.adjustments} giải trình · ${s.pending.expenses} chi phí`}
+          hint={`${s.pending.leave} phép · ${s.pending.overtime} làm thêm giờ · ${s.pending.adjustments} giải trình · ${s.pending.expenses} chi phí`}
           href="/leave?status=pending"
         />
       </KpiGrid>
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Số người chấm công theo ngày (3 tuần gần nhất)" className="lg:col-span-2">
+        <Card title="Số người chấm công 3 tuần gần nhất" className="lg:col-span-2">
           <ColumnChart
             categories={s.team_attendance.map((d) => formatDate(d.date).slice(0, 5))}
             tooltipTitles={s.team_attendance.map((d) => formatDate(d.date))}
@@ -58,11 +58,11 @@ export async function HrSection({ s }: { s: HrStats }) {
           hint={`${s.late_today} đi muộn · ${s.on_leave_today} nghỉ phép`}
           href="/attendance"
         />
-        <Kpi label="Biến động tháng này" value={`+${s.new_hires_month} / −${s.leavers_month}`} hint="tuyển mới / nghỉ việc" />
+        <Kpi label="Biến động tháng này" value={`+${s.new_hires_month} / −${s.leavers_month}`} hint="tuyển mới, nghỉ việc" />
         <Kpi
           label="Đơn chờ duyệt"
           value={s.pending_leave + s.pending_overtime + s.pending_resignations}
-          hint={`${s.pending_leave} phép · ${s.pending_overtime} OT · ${s.pending_resignations} nghỉ việc`}
+          hint={`${s.pending_leave} phép · ${s.pending_overtime} làm thêm giờ · ${s.pending_resignations} nghỉ việc`}
           href="/leave?status=pending"
           tone={s.pending_leave + s.pending_overtime + s.pending_resignations > 0 ? 'warning' : 'default'}
         />
@@ -71,7 +71,7 @@ export async function HrSection({ s }: { s: HrStats }) {
         <Kpi label="Thử việc kết thúc trong 30 ngày" value={s.probation_ending_30d} tone={s.probation_ending_30d ? 'warning' : 'default'} href="/employees?status=probation" />
         <Kpi label="Hợp đồng hết hạn trong 30 ngày" value={s.contracts_expiring_30d} tone={s.contracts_expiring_30d ? 'warning' : 'default'} href="/contracts" />
         <Kpi label="Nhân viên chưa có HĐ hiệu lực" value={s.without_active_contract} tone={s.without_active_contract ? 'danger' : 'good'} href="/contracts" />
-        <Kpi label="Tuyển dụng" value={`${s.open_jobs} tin`} hint={`${s.active_candidates} ứng viên · ${s.interviews_7d} PV trong 7 ngày`} href="/recruitment" />
+        <Kpi label="Tuyển dụng" value={`${s.open_jobs} tin`} hint={`${s.active_candidates} ứng viên · ${s.interviews_7d} buổi phỏng vấn trong 7 ngày`} href="/recruitment" />
       </KpiGrid>
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="Hợp đồng sắp hết hạn">
@@ -91,7 +91,7 @@ export async function HrSection({ s }: { s: HrStats }) {
             items={s.probation_list.map((e) => ({
               key: e.id,
               label: e.full_name,
-              value: `hết TV ${formatDate(e.probation_end_date)}`,
+              value: `hết thử việc ${formatDate(e.probation_end_date)}`,
               href: `/employees/${e.id}`,
             }))}
           />
@@ -164,7 +164,7 @@ export async function FinanceSection({ s, year }: { s: FinanceStats; year: numbe
             label="Ngân sách dùng trên 80%"
             value={s.budgets_over_80}
             tone={s.budgets_over_80 ? 'danger' : 'good'}
-            hint="phòng ban / hạng mục"
+            hint="phòng ban hoặc hạng mục"
             href="/finance/budgets"
           />
         </div>

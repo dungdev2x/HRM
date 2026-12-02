@@ -73,7 +73,7 @@ export default async function EditUserPage({ params }: { params: PageParams }) {
                 </ActionButton>
               )}
               {user.id !== me.id && (
-                <ActionButton endpoint={endpoint} body={{ action: 'logout_all' }} confirmTitle="Đăng xuất khỏi mọi thiết bị" confirmMessage="Tất cả phiên đăng nhập của người dùng này sẽ kết thúc; họ cần đăng nhập lại để tiếp tục sử dụng." confirmLabel="Đăng xuất tất cả" tone="warning">
+                <ActionButton endpoint={endpoint} body={{ action: 'logout_all' }} confirmTitle="Đăng xuất khỏi mọi thiết bị" confirmMessage="Mọi phiên đăng nhập của người dùng này sẽ kết thúc. Họ cần đăng nhập lại để tiếp tục." confirmLabel="Đăng xuất tất cả" tone="warning">
                   Đăng xuất mọi thiết bị
                 </ActionButton>
               )}
@@ -83,8 +83,8 @@ export default async function EditUserPage({ params }: { params: PageParams }) {
                   body={{ action: 'reset_2fa' }}
                   variant="danger"
                   confirmTitle="Đặt lại xác thực 2 bước"
-                  confirmMessage="Xác thực 2 bước của người dùng này sẽ bị tắt (dùng khi họ mất thiết bị xác thực). Họ cần thiết lập lại để bảo vệ tài khoản."
-                  confirmLabel="Đặt lại 2FA"
+                  confirmMessage="Xác thực 2 bước của người dùng này sẽ bị tắt. Dùng khi họ mất thiết bị xác thực, sau đó họ cần thiết lập lại."
+                  confirmLabel="Đặt lại"
                 >
                   Đặt lại 2FA
                 </ActionButton>

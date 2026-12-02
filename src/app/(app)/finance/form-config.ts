@@ -38,7 +38,7 @@ export function expenseClaimSections(opts: ClaimFormOptions): FormSection[] {
           ? [
               {
                 name: 'employee_id',
-                label: 'Nhân viên (bỏ trống = chính tôi)',
+                label: 'Nhân viên (bỏ trống nếu là bạn)',
                 type: 'select' as const,
                 options: opts.employees,
                 colSpan: 2 as const,
@@ -49,7 +49,7 @@ export function expenseClaimSections(opts: ClaimFormOptions): FormSection[] {
         { name: 'category_id', label: 'Danh mục chi phí', type: 'select', required: true, options: opts.categories },
         { name: 'amount', label: 'Số tiền (VND)', type: 'money', required: true },
         { name: 'expense_date', label: 'Ngày phát sinh', type: 'date', required: true },
-        { name: 'receipt_url', label: 'Hóa đơn / chứng từ', type: 'file', helpText: 'PDF, ảnh hoặc file nén, tối đa 10MB' },
+        { name: 'receipt_url', label: 'Hóa đơn, chứng từ', type: 'file', helpText: 'PDF, ảnh hoặc file nén, tối đa 10MB' },
         { name: 'description', label: 'Diễn giải', type: 'textarea', rows: 4 },
       ],
     },
@@ -81,7 +81,7 @@ export function salaryAdvanceSections(opts: { employees?: SelectOption[]; maxHin
           ? [
               {
                 name: 'employee_id',
-                label: 'Nhân viên (bỏ trống = chính tôi)',
+                label: 'Nhân viên (bỏ trống nếu là bạn)',
                 type: 'select' as const,
                 options: opts.employees,
                 colSpan: 2 as const,
@@ -107,10 +107,10 @@ export function budgetSections(opts: { departments: SelectOption[]; categories: 
           label: 'Danh mục chi',
           type: 'select',
           options: opts.categories,
-          helpText: 'Bỏ trống = áp dụng cho mọi khoản chi của phòng ban',
+          helpText: 'Bỏ trống để áp dụng cho mọi khoản chi của phòng ban',
         },
         { name: 'year', label: 'Năm', type: 'select', required: true, options: yearOptions() },
-        { name: 'month', label: 'Tháng', type: 'select', options: monthOptions(), helpText: 'Bỏ trống = ngân sách cả năm' },
+        { name: 'month', label: 'Tháng', type: 'select', options: monthOptions(), helpText: 'Bỏ trống nếu là ngân sách cả năm' },
         { name: 'amount', label: 'Ngân sách (VND)', type: 'money', required: true },
         { name: 'note', label: 'Ghi chú', type: 'text' },
       ],

@@ -82,7 +82,7 @@ export default async function ExpenseClaimDetailPage({ params }: { params: PageP
                 label: 'Chứng từ',
                 value: claim.receipt_url ? (
                   <a href={claim.receipt_url} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">
-                    Xem hóa đơn / chứng từ
+                    Xem hóa đơn, chứng từ
                   </a>
                 ) : null,
               },

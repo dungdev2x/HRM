@@ -198,7 +198,7 @@ async function loadTwoFactorRow(userId: number): Promise<TwoFactorRow> {
 /** Bat dau thiet lap: sinh khoa moi (chua bat), tra ve QR */
 export async function startTwoFactorSetup(userId: number): Promise<TwoFactorSetup> {
   const row = await loadTwoFactorRow(userId);
-  if (row.two_factor_enabled) throw new AppError('Xác thực 2 bước đang bật. Hãy tắt trước khi thiết lập lại.', 422);
+  if (row.two_factor_enabled) throw new AppError('Xác thực 2 bước đang bật. Tắt trước khi thiết lập lại.', 422);
   const secret = generateTotpSecret();
   await execute('UPDATE users SET two_factor_secret = ? WHERE id = ?', [encryptSecret(secret), userId]);
   const otpauth = totpAuthUrl(secret, row.email);
@@ -339,7 +339,7 @@ export async function requestPasswordReset(email: string, ip: string | null): Pr
       `<p>Xin chào ${escapeHtml(user.full_name)},</p>
        <p>Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong>${escapeHtml(normalized)}</strong>.
        Liên kết có hiệu lực trong ${RESET_TTL_MINUTES} phút và chỉ dùng được một lần.</p>
-       <p>Nếu bạn không yêu cầu, hãy bỏ qua email này; mật khẩu của bạn không thay đổi.</p>`,
+       <p>Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này. Mật khẩu của bạn vẫn giữ nguyên.</p>`,
       { label: 'Đặt lại mật khẩu', url: link },
     ),
     text: `Đặt lại mật khẩu HRM (hiệu lực ${RESET_TTL_MINUTES} phút): ${link}`,

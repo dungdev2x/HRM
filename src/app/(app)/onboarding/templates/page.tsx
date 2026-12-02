@@ -19,7 +19,7 @@ export default async function ChecklistTemplatesPage() {
     <>
       <PageHeader
         title="Mẫu checklist"
-        description="Danh sách việc chuẩn khi tiếp nhận nhân viên mới và khi nhân viên nghỉ việc"
+        description="Việc cần làm khi tiếp nhận nhân viên mới và khi nhân viên nghỉ việc"
         actions={
           <span data-tour="checklist-template-create">
             <ModalForm

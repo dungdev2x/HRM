@@ -190,7 +190,7 @@ export async function createChecklistForEmployee(
   const result = conn ? await run(conn) : await transaction(run);
   if (!result) return null;
   const msg = {
-    title: `Có việc cần làm: ${TYPE_LABEL[type]} ${result.employeeName}`,
+    title: `Bạn được giao việc ${TYPE_LABEL[type]} ${result.employeeName}`,
     message: 'Xem danh sách công việc được giao trong checklist',
     link: `/onboarding/${result.id}`,
     type: 'info' as const,
@@ -246,7 +246,7 @@ export async function createChecklistManual(input: CreateChecklistInput, user: S
     templateId: input.template_id,
     createdBy: user.id,
   });
-  if (!id) throw new AppError('Chưa có mẫu checklist phù hợp. Hãy tạo mẫu trước.', 422, { template_id: ['Chưa có mẫu checklist cho loại này'] });
+  if (!id) throw new AppError('Chưa có mẫu checklist phù hợp. Tạo mẫu trước khi tạo checklist.', 422, { template_id: ['Chưa có mẫu checklist cho loại này'] });
   return id;
 }
 

@@ -12,7 +12,7 @@ export default async function NewSurveyPage() {
     <>
       <PageHeader
         title="Tạo khảo sát"
-        description="Khảo sát được lưu nháp; mở khảo sát để gửi thông báo mời nhân viên tham gia."
+        description="Khảo sát được lưu nháp, mở khảo sát để mời nhân viên tham gia"
         breadcrumbs={[{ label: 'Khảo sát', href: '/engagement/surveys' }, { label: 'Tạo mới' }]}
       />
       <SurveyBuilder

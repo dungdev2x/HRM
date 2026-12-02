@@ -33,7 +33,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pag
     <>
       <PageHeader
         title="Hộp thư góp ý ẩn danh"
-        description="Góp ý, phản ánh hoặc đặt câu hỏi mà không để lại danh tính. Hệ thống không lưu tên, tài khoản hay địa chỉ IP của người gửi."
+        description="Góp ý, phản ánh hoặc đặt câu hỏi mà không cần để lại danh tính"
       />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6">
@@ -42,7 +42,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pag
           </Card>
           <Card title="Tra cứu phản hồi">
             <GetForm action="/engagement/feedback" className="flex gap-2" data-tour="feedback-lookup">
-              <input key={sp.code ?? ''} name="code" defaultValue={sp.code ?? ''} placeholder="Mã tra cứu, vd ABCD-EFGH-JKLM" className="input font-mono uppercase" />
+              <input key={sp.code ?? ''} name="code" defaultValue={sp.code ?? ''} placeholder="Mã tra cứu, VD: ABCD-EFGH-JKLM" className="input font-mono uppercase" />
               <button type="submit" className="shrink-0 rounded-md bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
                 Tra cứu
               </button>
@@ -61,7 +61,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pag
                       <p className="mt-1 whitespace-pre-line text-slate-800">{lookup.hr_reply}</p>
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-500">Chưa có phản hồi. Vui lòng quay lại sau.</p>
+                    <p className="text-xs text-slate-500">Chưa có phản hồi, vui lòng quay lại sau.</p>
                   )}
                 </div>
               ) : (
@@ -105,7 +105,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pag
                         triggerVariant="secondary"
                         triggerSize="sm"
                         title="Phản hồi góp ý"
-                        description="Người gửi xem phản hồi bằng mã tra cứu của họ."
+                        description="Người gửi dùng mã tra cứu để xem phản hồi."
                         size="md"
                         endpoint={`/api/feedback/${f.id}`}
                         method="PUT"
@@ -126,14 +126,14 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pag
               <Pagination basePath="/engagement/feedback" searchParams={sp} page={list.page} totalPages={list.totalPages} total={list.total} />
             </Card>
           ) : (
-            <Card title="Góp ý ẩn danh hoạt động thế nào?">
+            <Card title="Cách gửi góp ý ẩn danh">
               <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-700">
                 <li>Bạn viết góp ý và gửi. Hệ thống <strong>không lưu</strong> tên, tài khoản, phòng ban của bạn hay địa chỉ IP.</li>
-                <li>Bạn nhận một <strong>mã tra cứu</strong> — mã chỉ hiện một lần, hãy lưu lại.</li>
+                <li>Bạn nhận một <strong>mã tra cứu</strong>. Mã chỉ hiện một lần, vui lòng lưu lại.</li>
                 <li>Phòng Nhân sự đọc góp ý và trả lời. Dùng mã tra cứu ở khung bên trái để xem phản hồi.</li>
               </ol>
               <p className="mt-4 text-xs text-slate-500">
-                Lưu ý: nội dung bạn viết có thể làm lộ danh tính nếu chứa chi tiết chỉ bạn biết. Mục “Phòng ban liên quan” là phòng ban mà góp ý nói tới, không bắt buộc.
+                Lưu ý: nội dung bạn viết có thể làm lộ danh tính nếu chứa chi tiết chỉ bạn biết. Mục “Phòng ban liên quan” là phòng ban được nhắc tới trong góp ý và không bắt buộc.
               </p>
             </Card>
           )}

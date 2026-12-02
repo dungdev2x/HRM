@@ -108,7 +108,7 @@ export default async function ExpenseClaimsPage({ searchParams }: { searchParams
     <>
       <PageHeader
         title="Đề nghị thanh toán"
-        description="Hoàn ứng chi phí công tác, mua sắm, tiếp khách..."
+        description="Thanh toán chi phí công tác, mua sắm, tiếp khách"
         actions={
           <>
             <ExportButtons endpoint="/api/exports/expense_claims" params={sp} />

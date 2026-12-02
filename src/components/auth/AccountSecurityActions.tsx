@@ -26,7 +26,7 @@ export function AccountSecurityActions({ emailEnabled }: { emailEnabled: boolean
     if (
       !(await confirm({
         title: 'Đăng xuất khỏi mọi thiết bị',
-        description: 'Tất cả phiên đăng nhập, kể cả trên thiết bị này, sẽ kết thúc. Bạn cần đăng nhập lại để tiếp tục sử dụng.',
+        description: 'Mọi phiên đăng nhập, gồm cả thiết bị này, sẽ kết thúc. Bạn cần đăng nhập lại để tiếp tục.',
         confirmLabel: 'Đăng xuất tất cả',
         tone: 'warning',
       }))
@@ -52,7 +52,7 @@ export function AccountSecurityActions({ emailEnabled }: { emailEnabled: boolean
         />
         <span>
           <span className="font-medium text-slate-800">Nhận thông báo qua email</span>
-          <span className="block text-xs text-slate-500">Đơn cần duyệt, kết quả duyệt, cảnh báo hợp đồng / thử việc…</span>
+          <span className="block text-xs text-slate-500">Đơn cần duyệt, kết quả duyệt, nhắc hạn hợp đồng và thử việc</span>
         </span>
       </label>
       <div className="border-t border-slate-200 pt-4">

@@ -119,7 +119,7 @@ export function TwoFactorPanel({ enabled, recoveryCodesLeft, afterEnableHref }: 
             />
           </div>
           <button type="submit" disabled={loading} className={primary}>
-            {loading ? 'Đang kiểm tra...' : 'Xác nhận & bật'}
+            {loading ? 'Đang kiểm tra...' : 'Xác nhận và bật'}
           </button>
           <button type="button" onClick={() => setStage('idle')} className={secondary}>
             Hủy
@@ -133,8 +133,8 @@ export function TwoFactorPanel({ enabled, recoveryCodesLeft, afterEnableHref }: 
     return (
       <div className="space-y-4" data-tour="twofa-recovery">
         <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          Đã bật xác thực 2 bước. Hãy lưu các <strong>mã khôi phục</strong> dưới đây ở nơi an toàn — mỗi mã dùng được một lần khi bạn
-          mất điện thoại. Mã chỉ hiển thị lần này.
+          Đã bật xác thực 2 bước. Lưu các <strong>mã khôi phục</strong> dưới đây ở nơi an toàn. Mỗi mã dùng được một lần khi bạn
+          mất điện thoại và chỉ hiển thị lần này.
         </div>
         <ul className="grid grid-cols-2 gap-2 font-mono text-sm">
           {recovery.map((c) => (

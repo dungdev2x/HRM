@@ -80,7 +80,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Page
     <>
       <PageHeader
         title="Ngân sách phòng ban"
-        description="Theo dõi ngân sách và chi tiêu thực tế (từ sổ thu chi) của từng phòng ban"
+        description="Theo dõi ngân sách và chi tiêu thực tế của từng phòng ban"
         actions={
           <>
             <ExportButtons endpoint="/api/exports/department_budgets" params={sp} />

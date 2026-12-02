@@ -5,7 +5,7 @@ import { getAppearance } from '@/services/appearance.service';
 const HIGHLIGHTS: string[] = [
   'Chấm công trực tuyến, quản lý ca làm việc và phê duyệt nghỉ phép đa cấp',
   'Tính lương tự động, tuân thủ quy định BHXH và thuế TNCN hiện hành',
-  'Báo cáo phân tích theo thời gian thực, kết xuất Excel và PDF',
+  'Báo cáo theo thời gian thực, xuất Excel và PDF',
 ];
 
 /** Trong bang thuong hieu luon la nen mau dam -> giu "white" la trang that ca o che do toi */
@@ -128,10 +128,10 @@ export async function AuthCard({
             <h2 className="text-4xl leading-[1.15] font-semibold tracking-tight xl:text-[2.75rem]">
               Nền tảng quản trị
               <br />
-              <span className="text-white/75">nhân sự toàn diện.</span>
+              <span className="text-white/75">nhân sự cho doanh nghiệp.</span>
             </h2>
             <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-white/75">
-              Số hóa toàn bộ quy trình nhân sự trên một hệ thống thống nhất và bảo mật, từ tuyển dụng, chấm công, tính lương đến đánh giá hiệu suất.
+              Tuyển dụng, chấm công, tính lương và đánh giá hiệu suất trên cùng một hệ thống bảo mật.
             </p>
             <ul className="mt-6 space-y-3">
               {HIGHLIGHTS.map((h) => (

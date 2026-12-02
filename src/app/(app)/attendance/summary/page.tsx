@@ -46,7 +46,7 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
     <>
       <PageHeader
         title={`Bảng công tháng ${month}/${year}`}
-        description="Tổng hợp ngày công, đi muộn, nghỉ phép và làm thêm giờ của nhân viên"
+        description="Tổng hợp ngày công, đi muộn, nghỉ phép và làm thêm giờ"
         breadcrumbs={[{ label: 'Chấm công', href: '/attendance' }, { label: 'Bảng công tháng' }]}
         actions={
           <>
@@ -65,7 +65,7 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
                   body={{ year, month }}
                   size="md"
                   confirmTitle="Mở khóa bảng công"
-                  confirmMessage={`Bảng công tháng ${month}/${year} sẽ được mở khóa; dữ liệu chấm công của tháng này có thể bị chỉnh sửa trở lại.`}
+                  confirmMessage={`Bảng công tháng ${month}/${year} sẽ được mở khóa và dữ liệu chấm công tháng này có thể chỉnh sửa lại.`}
                   confirmLabel="Mở khóa công"
                   tone="warning"
                 >
@@ -133,7 +133,7 @@ export default async function AttendanceSummaryPage({ searchParams }: { searchPa
                 <th className="border-b border-slate-200 px-2 py-2 text-right font-semibold">Muộn</th>
                 <th className="border-b border-slate-200 px-2 py-2 text-right font-semibold">Phép</th>
                 <th className="border-b border-slate-200 px-2 py-2 text-right font-semibold">Vắng</th>
-                <th className="border-b border-slate-200 px-2 py-2 text-right font-semibold">OT (giờ)</th>
+                <th className="border-b border-slate-200 px-2 py-2 text-right font-semibold">Làm thêm (giờ)</th>
               </tr>
             </thead>
             <tbody>

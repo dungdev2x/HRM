@@ -41,7 +41,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
               <ModalForm
                 triggerLabel="+ Tạo checklist"
                 title="Tạo checklist cho nhân viên"
-                description="Danh sách công việc được sinh từ mẫu; hạn từng việc tính theo ngày mốc."
+                description="Công việc lấy từ mẫu, hạn từng việc tính theo ngày mốc."
                 endpoint="/api/checklists"
                 method="POST"
                 redirectTo="/onboarding/:id"
@@ -51,7 +51,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
                     fields: [
                       { name: 'employee_id', label: 'Nhân viên', type: 'select', required: true, options: employees, colSpan: 2 },
                       { name: 'checklist_type', label: 'Loại', type: 'select', required: true, options: toOptions(CHECKLIST_TYPE_LABELS) },
-                      { name: 'reference_date', label: 'Ngày mốc (ngày vào / ngày làm cuối)', type: 'date', required: true },
+                      { name: 'reference_date', label: 'Ngày mốc (ngày vào làm hoặc ngày làm việc cuối)', type: 'date', required: true },
                       {
                         name: 'template_id',
                         label: 'Mẫu checklist',

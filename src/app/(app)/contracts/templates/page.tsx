@@ -24,7 +24,7 @@ export default async function DocumentTemplatesPage({ searchParams }: { searchPa
     <>
       <PageHeader
         title="Mẫu hợp đồng & văn bản"
-        description="Soạn mẫu có trường trộn, tạo văn bản cho nhân viên, xuất Word / PDF và gửi ký điện tử nội bộ"
+        description="Soạn mẫu, tạo văn bản cho nhân viên và gửi ký điện tử"
         actions={
           <>
             <LinkButton href="/contracts/documents" variant="secondary">

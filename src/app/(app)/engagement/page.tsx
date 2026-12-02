@@ -35,14 +35,14 @@ export default async function KudosPage({ searchParams }: { searchParams: PageSe
     <>
       <PageHeader
         title="Ghi nhận đồng nghiệp"
-        description="Gửi lời cảm ơn, ghi nhận đóng góp của đồng nghiệp theo các giá trị cốt lõi của công ty"
+        description="Cảm ơn và ghi nhận đóng góp của đồng nghiệp theo giá trị cốt lõi"
         actions={
           user.employee_id && (
             <span data-tour="kudos-create">
               <ModalForm
                 triggerLabel="💐 Gửi lời cảm ơn"
                 title="Gửi lời cảm ơn"
-                description="Người nhận sẽ nhận được thông báo. Lời cảm ơn công khai sẽ hiện trên bảng tin."
+                description="Người nhận sẽ được thông báo. Lời cảm ơn công khai sẽ hiện trên bảng tin."
                 size="md"
                 endpoint="/api/kudos"
                 method="POST"
@@ -84,7 +84,7 @@ export default async function KudosPage({ searchParams }: { searchParams: PageSe
           </Card>
           <div className="space-y-4" data-tour="kudos-feed">
             {feed.length === 0 ? (
-              <p className="card p-10 text-center text-sm text-slate-400">Chưa có lời cảm ơn nào. Hãy là người đầu tiên!</p>
+              <p className="card p-10 text-center text-sm text-slate-400">Chưa có lời cảm ơn nào. Gửi lời cảm ơn đầu tiên cho đồng nghiệp.</p>
             ) : (
               feed.map((k) => (
                 <KudosCard key={k.id} kudos={k} canDelete={canModerate || k.from_employee_id === user.employee_id} />

@@ -84,7 +84,7 @@ export function SurveyBuilder({ surveyId, initial, departments }: SurveyBuilderP
       s.questions.some((q) => q.text.trim()) &&
       !(await confirm({
         title: 'Dùng bộ câu hỏi mẫu',
-        description: `Danh sách câu hỏi hiện tại sẽ được thay bằng bộ câu hỏi mẫu “${SURVEY_TYPE_LABELS[type]}”. Nếu chọn Giữ nguyên, chỉ loại khảo sát được thay đổi.`,
+        description: `Danh sách câu hỏi hiện tại sẽ được thay bằng bộ câu hỏi mẫu “${SURVEY_TYPE_LABELS[type]}”. Chọn Giữ nguyên nếu chỉ muốn đổi loại khảo sát.`,
         confirmLabel: 'Thay bằng câu hỏi mẫu',
         cancelLabel: 'Giữ nguyên',
         tone: 'warning',
@@ -165,7 +165,7 @@ export function SurveyBuilder({ surveyId, initial, departments }: SurveyBuilderP
         </div>
         <label className="flex items-center gap-2 pt-6 text-sm text-slate-700">
           <input type="checkbox" className="h-4 w-4 rounded border-slate-300" checked={s.is_anonymous} onChange={(e) => set('is_anonymous', e.target.checked)} />
-          Ẩn danh (không lưu người trả lời cùng câu trả lời)
+          Ẩn danh (không gắn câu trả lời với người trả lời)
         </label>
         <div>
           <label className="label" htmlFor="sv-start">

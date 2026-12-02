@@ -9,7 +9,7 @@ import { Kpi, KpiGrid } from './ui';
 /** Loi tat: duong dan, nhan, bieu tuong, mau nen bieu tuong (co dinh, khong doi theo che do toi) */
 const QUICK_LINKS: { href: string; label: string; icon: IconName; color: string }[] = [
   { href: '/leave/new', label: 'Xin nghỉ phép', icon: 'calendar', color: '#6366f1' },
-  { href: '/overtime/new', label: 'Đăng ký tăng ca', icon: 'clock', color: '#f59e0b' },
+  { href: '/overtime/new', label: 'Đăng ký làm thêm giờ', icon: 'clock', color: '#f59e0b' },
   { href: '/attendance/adjustments/new', label: 'Giải trình công', icon: 'documentChart', color: '#0ea5e9' },
   { href: '/finance/expense-claims/new', label: 'Đề nghị thanh toán', icon: 'banknotes', color: '#10b981' },
   { href: '/payroll/my-payslips', label: 'Phiếu lương', icon: 'idCard', color: '#ec4899' },
@@ -40,11 +40,11 @@ export function PersonalKpis({ s }: { s: PersonalStats }) {
         icon="inbox"
         label="Yêu cầu chờ duyệt"
         value={s.pending_requests}
-        hint="phép, OT, giải trình, chi phí"
+        hint="phép, làm thêm giờ, giải trình, chi phí"
         tone={s.pending_requests ? 'warning' : 'default'}
         href="/leave"
       />
-      <Kpi icon="chartBar" label="Tăng ca tháng này" value={formatNumber(s.overtime_hours_month)} hint="giờ đã duyệt" href="/overtime" />
+      <Kpi icon="chartBar" label="Làm thêm giờ tháng này" value={formatNumber(s.overtime_hours_month)} hint="giờ đã duyệt" href="/overtime" />
       <Kpi
         icon="banknotes"
         label="Thực lĩnh kỳ gần nhất"

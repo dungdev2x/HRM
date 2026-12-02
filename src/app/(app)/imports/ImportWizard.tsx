@@ -169,7 +169,7 @@ export function ImportWizard({ types }: { types: ImportType[] }) {
                     Dòng {e.row}: {e.messages.join('; ')}
                   </li>
                 ))}
-                {result.errors.length > 20 && <li>… và {result.errors.length - 20} dòng lỗi khác (xem lịch sử nhập)</li>}
+                {result.errors.length > 20 && <li>Còn {result.errors.length - 20} dòng lỗi khác, xem chi tiết trong lịch sử nhập</li>}
               </ul>
             )}
           </div>

@@ -21,13 +21,13 @@ export default async function ImportsPage({ searchParams }: { searchParams: Page
 
   return (
     <>
-      <PageHeader title="Nhập dữ liệu từ Excel" description="Nhập hàng loạt hồ sơ nhân viên, chấm công từ máy chấm công và phụ cấp" />
+      <PageHeader title="Nhập dữ liệu từ Excel" description="Nhập hàng loạt hồ sơ nhân viên, dữ liệu chấm công và phụ cấp" />
       <div className="space-y-6">
         {types.length > 0 ? (
           <ImportWizard types={types} />
         ) : (
           <Card>
-            <EmptyState title="Bạn chưa có quyền nhập loại dữ liệu nào" description="Cần quyền quản lý của module tương ứng (Nhân viên, Chấm công, Phụ cấp)." />
+            <EmptyState title="Bạn chưa có quyền nhập loại dữ liệu nào" description="Cần quyền quản lý phân hệ Nhân viên, Chấm công hoặc Phụ cấp" />
           </Card>
         )}
         <Card title="Lịch sử nhập" flush>

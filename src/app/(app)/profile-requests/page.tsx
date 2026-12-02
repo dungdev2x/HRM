@@ -86,8 +86,8 @@ export default async function ProfileRequestsPage({ searchParams }: { searchPara
         title="Yêu cầu cập nhật hồ sơ"
         description={
           reviewer
-            ? 'Nhân viên tự đề nghị thay đổi thông tin cá nhân; nhân sự duyệt rồi hệ thống mới cập nhật hồ sơ'
-            : 'Đề nghị thay đổi thông tin cá nhân của bạn (điện thoại, địa chỉ, tài khoản ngân hàng, người phụ thuộc...)'
+            ? 'Đề nghị thay đổi thông tin cá nhân, cập nhật vào hồ sơ sau khi Nhân sự duyệt'
+            : 'Đề nghị thay đổi thông tin cá nhân của bạn'
         }
         actions={
           user.employee_id &&

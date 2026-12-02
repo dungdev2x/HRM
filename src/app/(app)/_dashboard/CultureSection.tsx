@@ -40,7 +40,7 @@ export function CultureSection({ culture, engagement, isHr }: { culture: Culture
             href="/engagement/surveys"
           />
         ) : (
-          <Kpi icon="chartPie" label="Khảo sát đang mở" value={engagement.open_surveys} hint="Ý kiến của bạn giúp công ty tốt hơn" href="/engagement/surveys" />
+          <Kpi icon="chartPie" label="Khảo sát đang mở" value={engagement.open_surveys} hint="Mời bạn tham gia trả lời" href="/engagement/surveys" />
         )}
       </KpiGrid>
       {culture.top_points_this_month.length > 0 && (

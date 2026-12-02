@@ -62,7 +62,7 @@ async function assertNoCycle(id: number, parentId: number | null): Promise<void>
   let current = parentId;
   const visited = new Set<number>();
   while (current) {
-    if (current === id) throw new AppError('Phòng ban cha không hợp lệ (tạo vòng lặp)', 422, { parent_id: ['Không thể chọn chính nó hoặc phòng ban con'] });
+    if (current === id) throw new AppError('Không thể chọn chính phòng ban này hoặc phòng ban con làm phòng ban cha', 422, { parent_id: ['Không thể chọn chính nó hoặc phòng ban con'] });
     if (visited.has(current)) break;
     visited.add(current);
     const row = await queryOne<{ parent_id: number | null }>('SELECT parent_id FROM departments WHERE id = ?', [current]);

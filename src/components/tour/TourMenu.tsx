@@ -87,7 +87,7 @@ export function TourMenu() {
                   Xem hướng dẫn nhanh?
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
-                  Có {pending.length} hướng dẫn ngắn theo vai trò của bạn, giải thích các luồng công việc chính.
+                  Có {pending.length} hướng dẫn ngắn về các công việc chính của vai trò bạn.
                 </p>
                 <div className="mt-3 flex gap-2">
                   <button

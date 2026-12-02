@@ -23,7 +23,7 @@ export default async function EmailDetailPage({ params }: { params: PageParams }
         breadcrumbs={[{ label: 'Email hệ thống', href: '/system/emails' }, { label: `#${email.id}` }]}
         actions={
           can(user.role, 'system', 'manage') && (
-            <ActionButton endpoint={`/api/system/emails/${email.id}/resend`} variant="primary" size="md" confirmMessage="Gửi lại email này?">
+            <ActionButton endpoint={`/api/system/emails/${email.id}/resend`} variant="primary" size="md" confirmTitle="Gửi lại email" confirmMessage="Email sẽ được gửi lại tới người nhận ban đầu.">
               Gửi lại
             </ActionButton>
           )

@@ -54,7 +54,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
       type: 'select',
       options: [
         { value: 'published', label: 'Đang hiển thị' },
-        { value: 'draft', label: 'Nháp / hẹn giờ' },
+        { value: 'draft', label: 'Nháp hoặc hẹn giờ' },
         { value: 'expired', label: 'Hết hạn' },
       ],
     });
@@ -70,7 +70,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
       <Card flush>
         <FilterBar basePath="/announcements" values={sp} fields={filters} />
         {result.items.length === 0 ? (
-          <EmptyState title="Chưa có thông báo" description="Các thông báo mới sẽ hiển thị tại đây." />
+          <EmptyState title="Chưa có thông báo" description="Thông báo mới sẽ hiển thị tại đây" />
         ) : (
           <ul className="divide-y divide-slate-100">
             {result.items.map((a) => {

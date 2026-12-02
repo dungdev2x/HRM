@@ -34,7 +34,7 @@ export default async function DocumentDetailPage({ params }: { params: PageParam
           actions={
             <>
               <StatusBadge value={doc.status} labels={GENERATED_DOCUMENT_STATUS_LABELS} tones={{ pending_signature: 'yellow', signed: 'green' }} />
-              <PrintButton label="In / Lưu PDF" />
+              <PrintButton label="In hoặc lưu PDF" />
               <a href={`/api/documents/${doc.id}/docx`} download className={buttonClass('secondary', 'md')}>
                 ⬇ Word
               </a>
@@ -150,12 +150,12 @@ export default async function DocumentDetailPage({ params }: { params: PageParam
           {doc.status === 'signed' && (
             <Card title="Xác thực chữ ký" >
               <div className="space-y-2 text-sm" data-tour="document-verify">
-                {intact ? <Badge tone="green">Nội dung nguyên vẹn kể từ khi ký</Badge> : <Badge tone="red">Nội dung đã thay đổi sau khi ký!</Badge>}
+                {intact ? <Badge tone="green">Nội dung nguyên vẹn kể từ khi ký</Badge> : <Badge tone="red">Nội dung đã bị thay đổi sau khi ký</Badge>}
                 <p className="text-xs text-slate-500">Mã băm SHA-256 lúc ký:</p>
                 <code className="block rounded bg-slate-100 p-2 text-[10px] break-all">{doc.document_hash}</code>
                 {manage && <p className="text-xs text-slate-500">IP người ký: {doc.signer_ip ?? '—'}</p>}
                 <p className="text-xs text-slate-500">
-                  Chữ ký điện tử nội bộ (ảnh chữ ký + thời điểm + IP + mã băm), không phải chữ ký số có chứng thư của tổ chức cung cấp dịch vụ chứng thực.
+                  Chữ ký điện tử nội bộ gồm ảnh chữ ký, thời điểm ký, IP và mã băm. Đây không phải chữ ký số có chứng thư của tổ chức chứng thực.
                 </p>
               </div>
             </Card>

@@ -19,7 +19,7 @@ export default async function SetupTwoFactorPage() {
     <AuthCard
       wide
       title="Bật xác thực 2 bước"
-      subtitle={`Vai trò ${user.role_name} bắt buộc dùng xác thực 2 bước. Vui lòng thiết lập để tiếp tục sử dụng hệ thống.`}
+      subtitle={`Vai trò ${user.role_name} bắt buộc bật xác thực 2 bước. Thiết lập ngay để tiếp tục sử dụng hệ thống.`}
     >
       <TwoFactorPanel enabled={info.two_factor_enabled} recoveryCodesLeft={info.recovery_codes_left} afterEnableHref="/" />
       <div className="mt-6 border-t border-slate-200 pt-4 text-center">

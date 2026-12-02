@@ -34,7 +34,7 @@ export default async function SurveyResultsPage({ params }: { params: PageParams
       />
       {tooFew && s.is_anonymous && (
         <p className="mb-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
-          Mới có {r.response_count} phản hồi (dưới {r.anonymity_threshold}). Các câu trả lời tự do và phân tích theo phòng ban được ẩn để bảo vệ tính ẩn danh.
+          Mới có {r.response_count} phản hồi (dưới {r.anonymity_threshold}). Câu trả lời tự do và số liệu theo phòng ban được ẩn để bảo đảm ẩn danh.
         </p>
       )}
       <div className="space-y-6" data-tour="survey-results">
@@ -55,7 +55,7 @@ export default async function SurveyResultsPage({ params }: { params: PageParams
                 <div className="flex flex-col items-center justify-center rounded-lg bg-slate-50 p-6 text-center">
                   <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">Điểm eNPS</p>
                   <p className={`text-5xl font-bold tabular-nums ${enpsTone(qr.enps.score)}`}>{qr.enps.score > 0 ? `+${qr.enps.score}` : qr.enps.score}</p>
-                  <p className="mt-1 text-xs text-slate-500">thang −100 → +100 · trung bình {formatNumber(qr.average)} điểm</p>
+                  <p className="mt-1 text-xs text-slate-500">thang từ −100 đến +100 · trung bình {formatNumber(qr.average)} điểm</p>
                 </div>
                 <DonutChart
                   data={[

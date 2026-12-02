@@ -20,10 +20,10 @@ export function attendanceFormSections(opts: AttendanceFormOptions): FormSection
         { name: 'check_out_at', label: 'Giờ ra', type: 'datetime-local' },
         {
           name: 'status',
-          label: 'Trạng thái (ép buộc)',
+          label: 'Trạng thái (ghi đè)',
           type: 'select',
           options: toOptions(ATTENDANCE_STATUS_LABELS),
-          helpText: 'Để trống để hệ thống tự tính từ giờ vào/ra. Chọn "Công tác" = 1 công; Vắng/Nghỉ = 0 công.',
+          helpText: 'Để trống để hệ thống tự tính theo giờ vào, giờ ra. Công tác được tính 1 công, vắng hoặc nghỉ tính 0 công',
         },
         { name: 'note', label: 'Ghi chú', type: 'textarea' },
       ],
@@ -61,7 +61,7 @@ export function adjustmentFormSections(opts: AdjustmentFormOptions): FormSection
   ];
 }
 
-export const WORKDAY_HELP = 'Nhập các thứ áp dụng, cách nhau bởi dấu phẩy: 1 = Thứ 2, 2 = Thứ 3, ..., 6 = Thứ 7, 7 = Chủ nhật. VD: 1,2,3,4,5';
+export const WORKDAY_HELP = 'Nhập các thứ áp dụng, cách nhau bằng dấu phẩy. Số 1 là thứ 2, 6 là thứ 7, 7 là chủ nhật. VD: 1,2,3,4,5';
 
 export function shiftFormSections(): FormSection[] {
   return [

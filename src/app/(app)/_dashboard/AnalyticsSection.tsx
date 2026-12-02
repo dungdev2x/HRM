@@ -42,7 +42,7 @@ export async function AnalyticsSection({ r, month }: { r: HrReport; month: numbe
       <KpiGrid cols={5}>
         <Kpi label={`Tuyển mới năm ${r.year}`} value={hires} tone="good" />
         <Kpi label={`Nghỉ việc năm ${r.year}`} value={leavers} tone={leavers ? 'warning' : 'default'} />
-        <Kpi label="Tỷ lệ nghỉ việc" value={`${formatNumber(r.turnover_rate)}%`} hint="nghỉ việc / nhân sự bình quân" />
+        <Kpi label="Tỷ lệ nghỉ việc" value={`${formatNumber(r.turnover_rate)}%`} hint="số nghỉ việc trên nhân sự bình quân" />
         <Kpi label={`Chi phí lương ${r.year}`} value={formatCurrency(payrollTotal)} hint="gồm phần công ty đóng BH" />
         <Kpi label={`Đào tạo ${r.year}`} value={formatCurrency(r.training_cost)} hint={`${formatNumber(r.training_hours)} giờ (lượt)`} />
       </KpiGrid>
@@ -127,7 +127,7 @@ export async function AnalyticsSection({ r, month }: { r: HrReport; month: numbe
 
 const REQUEST_SERIES: { key: keyof Omit<AdminStats['requests_by_month'][number], 'month'>; name: string }[] = [
   { key: 'leave', name: 'Nghỉ phép' },
-  { key: 'overtime', name: 'Tăng ca' },
+  { key: 'overtime', name: 'Làm thêm giờ' },
   { key: 'expense', name: 'Thanh toán chi phí' },
   { key: 'advance', name: 'Tạm ứng' },
 ];
@@ -144,7 +144,7 @@ export async function AdminSection({ s }: { s: AdminStats }) {
         <Kpi
           label="Chưa liên kết nhân viên"
           value={s.users_without_employee}
-          hint="không dùng được tự phục vụ"
+          hint="chưa dùng được chức năng tự phục vụ"
           tone={s.users_without_employee ? 'warning' : 'good'}
           href="/users"
         />
@@ -165,7 +165,7 @@ export async function AdminSection({ s }: { s: AdminStats }) {
           <LineChart
             categories={s.attendance_rate.map((a) => formatDate(a.date).slice(0, 5))}
             tooltipTitles={s.attendance_rate.map((a) => formatDate(a.date))}
-            series={[{ name: 'Đi làm / nhân sự', values: s.attendance_rate.map((a) => a.rate) }]}
+            series={[{ name: 'Tỷ lệ đi làm', values: s.attendance_rate.map((a) => a.rate) }]}
             valueFormat="percent"
             yMaxHint={100}
             area
@@ -188,7 +188,7 @@ export async function AdminSection({ s }: { s: AdminStats }) {
           />
         </Card>
       </div>
-      <Card title="Hoạt động hệ thống 14 ngày (số thao tác ghi nhật ký)">
+      <Card title="Số thao tác trên hệ thống 14 ngày qua">
         <ColumnChart
           categories={s.activity_by_day.map((a) => formatDate(a.date).slice(0, 5))}
           tooltipTitles={s.activity_by_day.map((a) => formatDate(a.date))}

@@ -96,18 +96,18 @@ export function DocumentCreator({ templates, employees, initialEmployeeId, initi
         <div>
           <label className="label">Hợp đồng liên quan</label>
           <SelectField value={contractId} onChange={setContractId} options={contracts} placeholder="(không gắn hợp đồng)" />
-          <p className="mt-1 text-xs text-slate-500">Chọn để điền các trường contract.* (số HĐ, lương, thời hạn).</p>
+          <p className="mt-1 text-xs text-slate-500">Chọn hợp đồng để tự điền số hợp đồng, mức lương và thời hạn.</p>
         </div>
         <div>
           <label className="label" htmlFor="doc-title">Tiêu đề</label>
-          <input id="doc-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Để trống: tên mẫu - tên nhân viên" />
+          <input id="doc-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Mặc định: Tên mẫu - Tên nhân viên" />
         </div>
         <button
           type="submit"
           disabled={saving || !templateId || !employeeId}
           className="w-full rounded-md bg-brand-600 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
         >
-          {saving ? 'Đang tạo...' : 'Tạo văn bản (bản nháp)'}
+          {saving ? 'Đang tạo...' : 'Tạo bản nháp'}
         </button>
         <p className="text-xs text-slate-500">Sau khi tạo, bạn có thể chỉnh nội dung, tải Word/PDF hoặc gửi nhân viên ký.</p>
       </div>

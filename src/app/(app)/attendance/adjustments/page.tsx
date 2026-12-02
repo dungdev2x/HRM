@@ -85,7 +85,7 @@ export default async function AdjustmentsPage({ searchParams }: { searchParams: 
     <>
       <PageHeader
         title="Giải trình chấm công"
-        description="Đề nghị điều chỉnh giờ vào/ra khi quên chấm công hoặc có sai sót"
+        description="Đề nghị sửa giờ vào, giờ ra khi quên chấm công hoặc chấm sai"
         breadcrumbs={[{ label: 'Chấm công', href: '/attendance' }, { label: 'Giải trình' }]}
         actions={<LinkButton href="/attendance/adjustments/new">+ Gửi giải trình</LinkButton>}
       />

@@ -20,7 +20,7 @@ export default async function NewProfileRequestPage() {
     <>
       <PageHeader
         title="Đề nghị cập nhật hồ sơ"
-        description="Sửa trực tiếp các ô cần thay đổi. Chỉ những thông tin khác với hồ sơ hiện tại mới được gửi cho phòng Nhân sự duyệt."
+        description="Sửa các ô cần thay đổi, chỉ phần đã sửa được gửi Nhân sự duyệt"
         breadcrumbs={[{ label: 'Yêu cầu cập nhật hồ sơ', href: '/profile-requests' }, { label: 'Tạo đề nghị' }]}
       />
       <ProfileRequestForm

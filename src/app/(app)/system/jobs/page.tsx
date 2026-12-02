@@ -21,12 +21,12 @@ export default async function JobsPage() {
     <>
       <PageHeader
         title="Tác vụ tự động"
-        description="Các công việc hệ thống chạy định kỳ: gửi email, nhắc hợp đồng / thử việc, khởi tạo phép năm, dọn dẹp dữ liệu"
+        description="Tác vụ chạy định kỳ như gửi email, nhắc hạn hợp đồng, khởi tạo phép năm"
         actions={
           enabled ? (
             <Badge tone="green">Bộ lập lịch đang bật</Badge>
           ) : (
-            <Badge tone="gray">Bộ lập lịch đang tắt (Cấu hình → jobs.enabled)</Badge>
+            <Badge tone="gray">Bộ lập lịch đang tắt (bật bằng cấu hình jobs.enabled)</Badge>
           )
         }
       />
@@ -70,7 +70,7 @@ export default async function JobsPage() {
                   render: (j) =>
                     canRun ? (
                       <span data-tour="jobs-run">
-                        <ActionButton endpoint={`/api/system/jobs/${j.key}/run`} confirmMessage={`Chạy ngay tác vụ "${j.name}"?`}>
+                        <ActionButton endpoint={`/api/system/jobs/${j.key}/run`} confirmTitle="Chạy tác vụ" confirmMessage={`Tác vụ “${j.name}” sẽ chạy ngay, không chờ đến lịch định kỳ.`}>
                           Chạy ngay
                         </ActionButton>
                       </span>

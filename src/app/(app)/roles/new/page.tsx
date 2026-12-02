@@ -20,7 +20,7 @@ export default async function NewRolePage() {
     <>
       <PageHeader
         title="Thêm vai trò"
-        description="Tạo vai trò mới và chọn các chức năng mà người dùng thuộc vai trò này được phép sử dụng"
+        description="Tạo vai trò và chọn các chức năng được phép sử dụng"
         breadcrumbs={[{ label: 'Phân quyền', href: '/roles' }, { label: 'Thêm mới' }]}
       />
       <RoleCreateForm templates={templates} />

@@ -50,7 +50,7 @@ export const updateChecklistItemSchema = z.object({
 });
 export type UpdateChecklistItemInput = z.infer<typeof updateChecklistItemSchema>;
 
-const score = z.coerce.number({ error: 'Chấm điểm 1-5' }).int().min(1, 'Điểm từ 1 đến 5').max(5, 'Điểm từ 1 đến 5');
+const score = z.coerce.number({ error: 'Điểm từ 1 đến 5' }).int().min(1, 'Điểm từ 1 đến 5').max(5, 'Điểm từ 1 đến 5');
 
 export const managerProbationSchema = z
   .object({

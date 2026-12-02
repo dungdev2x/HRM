@@ -95,13 +95,14 @@ export default async function ResignationsPage({ searchParams }: { searchParams:
                 endpoint={`/api/resignations/${r.id}/complete`}
                 variant="primary"
                 body={{ assets_returned: true, final_settlement_done: true }}
-                confirmMessage="Hoàn tất thủ tục nghỉ việc? Hồ sơ nhân viên sẽ chuyển sang 'Đã nghỉ việc' và tài khoản bị khóa."
+                confirmTitle="Hoàn tất thủ tục nghỉ việc"
+                confirmMessage="Hồ sơ nhân viên sẽ chuyển sang “Đã nghỉ việc” và tài khoản đăng nhập bị khóa."
               >
                 Hoàn tất
               </ActionButton>
             )}
             {['pending', 'approved'].includes(r.status) && (isOwner || canManage) && (
-              <ActionButton endpoint={`/api/resignations/${r.id}/cancel`} confirmMessage="Hủy đơn nghỉ việc này?">
+              <ActionButton endpoint={`/api/resignations/${r.id}/cancel`} confirmTitle="Hủy đơn nghỉ việc" confirmMessage="Đơn sẽ chuyển sang trạng thái đã hủy và không được xử lý tiếp.">
                 Hủy
               </ActionButton>
             )}
@@ -115,7 +116,7 @@ export default async function ResignationsPage({ searchParams }: { searchParams:
     <>
       <PageHeader
         title="Nghỉ việc"
-        description="Đơn xin nghỉ việc và thủ tục offboarding"
+        description="Đơn xin nghỉ việc và thủ tục bàn giao"
         actions={
           <>
             <ExportButtons endpoint="/api/exports/resignations" params={sp} />
