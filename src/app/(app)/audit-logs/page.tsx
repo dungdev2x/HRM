@@ -8,6 +8,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { auditDistinctValues, listAuditLogs } from '@/services/audit.service';
 
 export const metadata = { title: 'Nhật ký hệ thống' };
@@ -19,7 +20,7 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pa
     listAuditLogs(
       { search: sp.search, entity: sp.entity, action: sp.action, from: sp.from, to: sp.to },
       spNumber(sp.page, 1)!,
-      30,
+      parsePageSize(sp.per_page),
     ),
     auditDistinctValues(),
   ]);
@@ -43,7 +44,7 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pa
             { name: 'to', label: 'Đến ngày', type: 'date' },
           ]}
         />
-        <DataTable
+        <DataTable paginate={false}
           rows={result.items}
           rowKey={(r) => r.id}
           columns={[

@@ -10,6 +10,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { getAccessScope } from '@/lib/scope';
 import { getApprovalProgressMap, getDecidableRequestIds } from '@/services/approval-engine.service';
 import { listAdjustments } from '@/services/attendance-adjustment.service';
@@ -23,7 +24,7 @@ export default async function AdjustmentsPage({ searchParams }: { searchParams: 
   const scope = await getAccessScope(user, 'attendance');
   const result = await listAdjustments(scope, {
     page: spNumber(sp.page, 1) ?? 1,
-    pageSize: 20,
+    pageSize: parsePageSize(sp.per_page),
     status: sp.status,
     search: sp.search,
     from: sp.from,
@@ -91,7 +92,7 @@ export default async function AdjustmentsPage({ searchParams }: { searchParams: 
       />
       <Card flush>
         <FilterBar basePath="/attendance/adjustments" values={sp} fields={filters} />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} />
         <Pagination basePath="/attendance/adjustments" searchParams={sp} page={result.page} totalPages={result.totalPages} total={result.total} />
       </Card>
     </>

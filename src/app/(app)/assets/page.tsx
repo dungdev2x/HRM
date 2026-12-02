@@ -12,6 +12,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { assetCategoryOptions, assetStatusCounts, listAssets } from '@/services/asset.service';
 import { departmentOptions } from '@/services/lookup.service';
@@ -32,7 +33,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: PageS
         ? { holder_id: user.employee_id ?? -1, search: sp.search }
         : { search: sp.search, status: sp.status, category_id: sp.category_id, department_id: sp.department_id },
       page,
-      20,
+      parsePageSize(sp.per_page),
     ),
     canManage ? assetCategoryOptions() : Promise.resolve([]),
     canManage ? departmentOptions(false) : Promise.resolve([]),
@@ -138,7 +139,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: PageS
             ]}
           />
         )}
-        <DataTable
+        <DataTable paginate={false}
           columns={columns}
           rows={result.items}
           rowKey={(r) => r.id}

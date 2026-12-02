@@ -10,6 +10,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate, label } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getAccessScope } from '@/lib/scope';
 import { listRewards } from '@/services/reward.service';
@@ -31,7 +32,7 @@ export default async function RewardsPage({ searchParams }: { searchParams: Page
   const scope = await getAccessScope(user, 'rewards');
   const recordType = (REWARD_TYPES as readonly string[]).includes(sp.record_type ?? '') ? (sp.record_type as RewardType) : undefined;
   const result = await listRewards(
-    { search: sp.search, record_type: recordType, from: sp.from, to: sp.to, page: spNumber(sp.page, 1) ?? 1, pageSize: 20 },
+    { search: sp.search, record_type: recordType, from: sp.from, to: sp.to, page: spNumber(sp.page, 1) ?? 1, pageSize: parsePageSize(sp.per_page) },
     scope,
   );
 
@@ -129,7 +130,7 @@ export default async function RewardsPage({ searchParams }: { searchParams: Page
             { name: 'to', label: 'Đến ngày', type: 'date' },
           ]}
         />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có quyết định nào" />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có quyết định nào" />
         <Pagination page={result.page} totalPages={result.totalPages} total={result.total} basePath="/rewards" searchParams={sp} />
       </Card>
     </>

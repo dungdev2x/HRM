@@ -10,6 +10,7 @@ import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { isSmtpConfigured } from '@/lib/mailer';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { emailCategories, listEmails } from '@/services/email-outbox.service';
 import { toOptions } from '@/types';
@@ -23,7 +24,7 @@ export default async function EmailsPage({ searchParams }: { searchParams: PageS
   const user = await requirePageAccess('system');
   const sp = await searchParams;
   const [result, categories] = await Promise.all([
-    listEmails({ status: sp.status, category: sp.category, search: sp.search }, spNumber(sp.page, 1)!, 30),
+    listEmails({ status: sp.status, category: sp.category, search: sp.search }, spNumber(sp.page, 1)!, parsePageSize(sp.per_page)),
     emailCategories(),
   ]);
   const smtp = isSmtpConfigured();
@@ -63,7 +64,7 @@ export default async function EmailsPage({ searchParams }: { searchParams: PageS
           ]}
         />
         <div data-tour="emails-table">
-          <DataTable
+          <DataTable paginate={false}
             rows={result.items}
             rowKey={(r) => r.id}
             emptyText="Chưa có email nào"

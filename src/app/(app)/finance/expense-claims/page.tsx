@@ -13,6 +13,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getApprovalProgressMap, getDecidableRequestIds } from '@/services/approval-engine.service';
 import { listExpenseClaims } from '@/services/expense-claim.service';
@@ -29,7 +30,7 @@ export default async function ExpenseClaimsPage({ searchParams }: { searchParams
       user,
       { status: sp.status, category_id: sp.category_id, from: sp.from, to: sp.to, search: sp.search },
       spNumber(sp.page, 1) ?? 1,
-      20,
+      parsePageSize(sp.per_page),
     ),
     expenseCategoryOptions('expense'),
   ]);
@@ -128,7 +129,7 @@ export default async function ExpenseClaimsPage({ searchParams }: { searchParams
             { name: 'to', label: 'Đến ngày', type: 'date' },
           ]}
         />
-        <DataTable
+        <DataTable paginate={false}
           columns={columns}
           rows={result.items}
           rowKey={(r) => r.id}

@@ -12,6 +12,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate, formatNumber, todayString } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getAccessScope } from '@/lib/scope';
 import { getApprovalProgressMap, getDecidableRequestIds } from '@/services/approval-engine.service';
@@ -31,7 +32,7 @@ export default async function BusinessTripsPage({ searchParams }: { searchParams
   const [result, departments] = await Promise.all([
     listBusinessTrips(scope, {
       page: spNumber(sp.page, 1) ?? 1,
-      pageSize: 20,
+      pageSize: parsePageSize(sp.per_page),
       status: sp.status,
       department_id: sp.department_id,
       search: sp.search,
@@ -134,7 +135,7 @@ export default async function BusinessTripsPage({ searchParams }: { searchParams
       <Card flush>
         <FilterBar basePath="/business-trips" values={sp} fields={filters} />
         <div data-tour="business-trips-table">
-          <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có đơn công tác" />
+          <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có đơn công tác" />
         </div>
         <Pagination basePath="/business-trips" searchParams={sp} page={result.page} totalPages={result.totalPages} total={result.total} />
       </Card>

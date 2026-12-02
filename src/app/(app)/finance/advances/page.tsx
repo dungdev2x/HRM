@@ -12,6 +12,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getApprovalProgressMap, getDecidableRequestIds } from '@/services/approval-engine.service';
 import { listSalaryAdvances } from '@/services/salary-advance.service';
@@ -26,7 +27,7 @@ export default async function SalaryAdvancesPage({ searchParams }: { searchParam
     user,
     { status: sp.status, from: sp.from, to: sp.to, search: sp.search },
     spNumber(sp.page, 1) ?? 1,
-    20,
+    parsePageSize(sp.per_page),
   );
   const canManage = can(user.role, 'finance', 'manage');
   const ids = result.items.map((r) => r.id);
@@ -109,7 +110,7 @@ export default async function SalaryAdvancesPage({ searchParams }: { searchParam
             { name: 'to', label: 'Đến ngày', type: 'date' },
           ]}
         />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} />
         <Pagination page={result.page} totalPages={result.totalPages} total={result.total} basePath="/finance/advances" searchParams={sp} />
       </Card>
     </>

@@ -2,10 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFeedback } from '@/components/feedback/ConfirmProvider';
 import { apiRequest } from '@/lib/client-api';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
+import { PagerBar } from '@/components/ui/PagerBar';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PAGE_SIZE_STORAGE_KEY } from '@/lib/page-size';
+import { RequestTypeBadge } from '@/components/approvals/RequestTypeBadge';
 import { APPROVAL_REQUEST_TYPE_LABELS, type ApprovalInboxItem, type ApprovalRequestType } from '@/types/approval';
 
 export interface InboxTableProps {
@@ -29,6 +32,15 @@ export function InboxTable({ items, decidableTypes }: InboxTableProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  useEffect(() => {
+    const saved = Number(localStorage.getItem(PAGE_SIZE_STORAGE_KEY));
+    if ((PAGE_SIZE_OPTIONS as readonly number[]).includes(saved)) setPageSize(saved);
+  }, []);
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const selectable = useMemo(() => items.filter((i) => decidableTypes.includes(i.request_type)), [items, decidableTypes]);
   const allSelected = selectable.length > 0 && selectable.every((i) => selected.has(keyOf(i)));
 
@@ -138,7 +150,7 @@ export function InboxTable({ items, decidableTypes }: InboxTableProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white">
-            {items.map((i) => {
+            {pageItems.map((i) => {
               const key = keyOf(i);
               const decidable = decidableTypes.includes(i.request_type);
               return (
@@ -154,19 +166,17 @@ export function InboxTable({ items, decidableTypes }: InboxTableProps) {
                     />
                   </td>
                   <td>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-700">
-                      {APPROVAL_REQUEST_TYPE_LABELS[i.request_type]}
-                    </span>
+                    <RequestTypeBadge type={i.request_type} />
                     {i.delegated_from && <p className="mt-1 text-[11px] text-violet-700">Ủy quyền từ {i.delegated_from}</p>}
                   </td>
-                  <td>
+                  <td className="whitespace-nowrap">
                     <p className="font-medium text-slate-800">{i.employee_name}</p>
                     <p className="text-xs text-slate-500">
                       {i.employee_code}
                       {i.department_name ? ` · ${i.department_name}` : ''}
                     </p>
                   </td>
-                  <td className="max-w-xs">
+                  <td className="max-w-sm min-w-56">
                     <p className="text-slate-800">{i.title}</p>
                     <p className="truncate text-xs text-slate-500" title={i.summary}>
                       {i.summary}
@@ -176,11 +186,11 @@ export function InboxTable({ items, decidableTypes }: InboxTableProps) {
                     {i.start_date ? (i.end_date && i.end_date !== i.start_date ? `${formatDate(i.start_date)} → ${formatDate(i.end_date)}` : formatDate(i.start_date)) : '—'}
                   </td>
                   <td className="text-right whitespace-nowrap">{i.amount !== null ? formatCurrency(i.amount) : '—'}</td>
-                  <td className="text-xs">
+                  <td className="text-xs whitespace-nowrap">
                     <span className="font-medium text-amber-700">
-                      {i.current_step}/{i.total_steps}
-                    </span>{' '}
-                    <span className="text-slate-500">{i.step_name}</span>
+                      Bước {i.current_step}/{i.total_steps}
+                    </span>
+                    <span className="block text-slate-500">{i.step_name}</span>
                   </td>
                   <td className="text-xs whitespace-nowrap text-slate-500">{formatDateTime(i.submitted_at)}</td>
                   <td className="text-right whitespace-nowrap">
@@ -216,6 +226,19 @@ export function InboxTable({ items, decidableTypes }: InboxTableProps) {
           </tbody>
         </table>
       </div>
+      {items.length > PAGE_SIZE_OPTIONS[0] && (
+        <PagerBar
+          page={currentPage}
+          pageSize={pageSize}
+          total={items.length}
+          onPage={setPage}
+          onPageSize={(n) => {
+            setPageSize(n);
+            setPage(1);
+            localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(n));
+          }}
+        />
+      )}
     </div>
   );
 }

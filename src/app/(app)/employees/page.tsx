@@ -11,6 +11,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getEmployeeScope, listEmployees } from '@/services/employee.service';
 import { departmentOptions, positionOptions } from '@/services/lookup.service';
@@ -39,7 +40,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pa
         employment_type: (sp.employment_type || undefined) as EmploymentType | undefined,
       },
       spNumber(sp.page, 1),
-      20,
+      parsePageSize(sp.per_page),
       scope,
     ),
     departmentOptions(false),
@@ -108,7 +109,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pa
             { name: 'employment_type', label: 'Loại hình', type: 'select', options: toOptions(EMPLOYMENT_TYPE_LABELS) },
           ]}
         />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} />
         <Pagination page={result.page} totalPages={result.totalPages} total={result.total} basePath="/employees" searchParams={sp} />
       </Card>
     </>

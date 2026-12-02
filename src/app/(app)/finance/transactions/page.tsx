@@ -11,6 +11,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { expenseCategoryOptions, listTransactions, type TransactionFilter } from '@/services/finance.service';
 import { departmentOptions } from '@/services/lookup.service';
 import {
@@ -36,7 +37,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     search: sp.search,
   };
   const [result, categories, departments] = await Promise.all([
-    listTransactions(filter, spNumber(sp.page, 1) ?? 1, 30),
+    listTransactions(filter, spNumber(sp.page, 1) ?? 1, parsePageSize(sp.per_page)),
     expenseCategoryOptions(),
     departmentOptions(false),
   ]);
@@ -133,7 +134,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             { name: 'to', label: 'Đến ngày', type: 'date' },
           ]}
         />
-        <DataTable
+        <DataTable paginate={false}
           columns={columns}
           rows={result.items}
           rowKey={(r) => r.id}

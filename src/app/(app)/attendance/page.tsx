@@ -11,6 +11,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDate, formatMinutes, formatTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getAccessScope } from '@/lib/scope';
 import { getTodayAttendance, listAttendance } from '@/services/attendance.service';
@@ -29,7 +30,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const [result, today, departments] = await Promise.all([
     listAttendance(scope, {
       page: spNumber(sp.page, 1) ?? 1,
-      pageSize: 30,
+      pageSize: parsePageSize(sp.per_page),
       from: sp.from,
       to: sp.to,
       department_id: sp.department_id,
@@ -114,7 +115,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       )}
       <Card flush>
         <FilterBar basePath="/attendance" values={sp} fields={filters} />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} />
         <Pagination basePath="/attendance" searchParams={sp} page={result.page} totalPages={result.totalPages} total={result.total} />
       </Card>
     </>

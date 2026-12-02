@@ -10,6 +10,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime, toDateTimeString } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { listAnnouncements } from '@/services/announcement.service';
 import { ANNOUNCEMENT_CATEGORY_LABELS, PRIORITY_LABELS, toOptions, type AnnouncementWithNames } from '@/types';
@@ -39,7 +40,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
     category: sp.category,
     state: sp.state,
     page: spNumber(sp.page, 1),
-    pageSize: 15,
+    pageSize: parsePageSize(sp.per_page),
   });
   const now = toDateTimeString(new Date());
 

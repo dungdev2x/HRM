@@ -12,6 +12,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { listContracts } from '@/services/contract.service';
 import {
@@ -47,7 +48,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pa
       expiring_days: spNumber(sp.expiring_days),
     },
     spNumber(sp.page, 1),
-    20,
+    parsePageSize(sp.per_page),
   );
   const canManage = can(user.role, 'contracts', 'manage');
 
@@ -143,7 +144,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pa
             },
           ]}
         />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} />
         <Pagination page={result.page} totalPages={result.totalPages} total={result.total} basePath="/contracts" searchParams={sp} />
       </Card>
     </>

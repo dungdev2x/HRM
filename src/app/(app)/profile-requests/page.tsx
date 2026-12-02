@@ -9,6 +9,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { canReviewProfileRequests, changeKeys, changeLabel, listProfileRequests } from '@/services/profile-request.service';
 import { toOptions } from '@/types';
 import { PROFILE_REQUEST_STATUS_LABELS, type ProfileChangeRequestWithNames } from '@/types/selfservice';
@@ -23,7 +24,7 @@ export default async function ProfileRequestsPage({ searchParams }: { searchPara
     user,
     { status: sp.status ?? (reviewer && !sp.search ? 'pending' : undefined), search: sp.search },
     spNumber(sp.page, 1)!,
-    20,
+    parsePageSize(sp.per_page),
   );
   const hasPending = !reviewer && result.items.some((r) => r.status === 'pending');
 
@@ -110,7 +111,7 @@ export default async function ProfileRequestsPage({ searchParams }: { searchPara
           ]}
         />
         <div data-tour="profile-requests-table">
-          <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có đề nghị nào" />
+          <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có đề nghị nào" />
         </div>
         <Pagination basePath="/profile-requests" searchParams={sp} page={result.page} totalPages={result.totalPages} total={result.total} />
       </Card>

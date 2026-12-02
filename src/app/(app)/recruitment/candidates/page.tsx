@@ -10,6 +10,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { jobPostingOptions, listCandidates } from '@/services/recruitment.service';
 import {
@@ -33,7 +34,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
       stage: sp.stage,
       source: sp.source,
       page: spNumber(sp.page, 1),
-      pageSize: 20,
+      pageSize: parsePageSize(sp.per_page),
     }),
     jobPostingOptions(),
   ]);
@@ -95,7 +96,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
             { name: 'source', label: 'Nguồn', type: 'select', options: toOptions(CANDIDATE_SOURCE_LABELS) },
           ]}
         />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có ứng viên" />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có ứng viên" />
         <Pagination page={result.page} totalPages={result.totalPages} total={result.total} basePath="/recruitment/candidates" searchParams={sp} />
       </Card>
     </>

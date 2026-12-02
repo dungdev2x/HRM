@@ -9,6 +9,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime, todayString } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { listInterviews } from '@/services/recruitment.service';
 import { INTERVIEW_RESULT_LABELS, INTERVIEW_TYPE_LABELS, toOptions } from '@/types';
@@ -28,7 +29,7 @@ export default async function InterviewsPage({ searchParams }: { searchParams: P
     // Quan ly (khong phai HR) chi thay cac buoi minh phong van
     interviewer_id: canManage ? undefined : (user.employee_id ?? -1),
     page: spNumber(sp.page, 1),
-    pageSize: 20,
+    pageSize: parsePageSize(sp.per_page),
   });
 
   return (
@@ -48,7 +49,7 @@ export default async function InterviewsPage({ searchParams }: { searchParams: P
             { name: 'result', label: 'Kết quả', type: 'select', options: toOptions(INTERVIEW_RESULT_LABELS) },
           ]}
         />
-        <DataTable
+        <DataTable paginate={false}
           rows={result.items}
           rowKey={(r) => r.id}
           emptyText="Không có lịch phỏng vấn"

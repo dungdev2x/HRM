@@ -9,6 +9,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { canManageDocuments, listDocuments } from '@/services/document.service';
 import { toOptions } from '@/types';
 import { GENERATED_DOCUMENT_STATUS_LABELS } from '@/types/document';
@@ -24,7 +25,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pa
     { search: sp.search, status: sp.status, employee_id: spNumber(sp.employee_id), contract_id: spNumber(sp.contract_id) },
     user,
     spNumber(sp.page, 1)!,
-    20,
+    parsePageSize(sp.per_page),
   );
 
   return (
@@ -44,7 +45,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pa
             { name: 'status', label: 'Trạng thái', type: 'select', options: toOptions(GENERATED_DOCUMENT_STATUS_LABELS) },
           ]}
         />
-        <DataTable
+        <DataTable paginate={false}
           rows={result.items}
           rowKey={(r) => r.id}
           emptyText="Chưa có văn bản"

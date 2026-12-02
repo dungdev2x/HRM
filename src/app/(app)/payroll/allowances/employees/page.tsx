@@ -8,6 +8,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { allowanceTypeOptions, listEmployeeAllowances } from '@/services/allowance.service';
 import type { EmployeeAllowanceWithNames } from '@/types/payroll';
@@ -24,7 +25,7 @@ export default async function EmployeeAllowancesPage({ searchParams }: { searchP
       allowance_type_id: spNumber(sp.allowance_type_id),
       active: sp.active,
       page: spNumber(sp.page, 1) ?? 1,
-      pageSize: 20,
+      pageSize: parsePageSize(sp.per_page),
     }),
     allowanceTypeOptions(),
   ]);
@@ -75,7 +76,7 @@ export default async function EmployeeAllowancesPage({ searchParams }: { searchP
             { name: 'active', label: 'Hiệu lực', type: 'select', options: [{ value: '1', label: 'Đang hiệu lực' }] },
           ]}
         />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có phụ cấp nào được gán" />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có phụ cấp nào được gán" />
         <Pagination page={result.page} totalPages={result.totalPages} total={result.total} basePath="/payroll/allowances/employees" searchParams={sp} />
       </Card>
     </>

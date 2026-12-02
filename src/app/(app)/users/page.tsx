@@ -10,6 +10,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { listUsers } from '@/services/user.service';
 import { roleOptions } from '@/services/role.service';
 import { roleLabel } from '@/types';
@@ -20,7 +21,7 @@ export default async function UsersPage({ searchParams }: { searchParams: PageSe
   const me = await requirePageAccess('users');
   const sp = await searchParams;
   const roles = await roleOptions();
-  const result = await listUsers({ search: sp.search, role: sp.role, is_active: sp.is_active }, spNumber(sp.page, 1)!, 20);
+  const result = await listUsers({ search: sp.search, role: sp.role, is_active: sp.is_active }, spNumber(sp.page, 1)!, parsePageSize(sp.per_page));
 
   return (
     <>
@@ -52,7 +53,7 @@ export default async function UsersPage({ searchParams }: { searchParams: PageSe
             },
           ]}
         />
-        <DataTable
+        <DataTable paginate={false}
           rows={result.items}
           rowKey={(r) => r.id}
           columns={[

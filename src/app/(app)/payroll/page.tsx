@@ -11,6 +11,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { monthOptions, yearOptions } from '@/services/lookup.service';
 import { listPeriods } from '@/services/payroll.service';
 import { toOptions } from '@/types';
@@ -26,7 +27,7 @@ export default async function PayrollPeriodsPage({ searchParams }: { searchParam
     year: spNumber(sp.year),
     status: sp.status,
     page: spNumber(sp.page, 1) ?? 1,
-    pageSize: 12,
+    pageSize: parsePageSize(sp.per_page),
   });
   const now = new Date();
 
@@ -100,7 +101,7 @@ export default async function PayrollPeriodsPage({ searchParams }: { searchParam
             { name: 'status', label: 'Trạng thái', type: 'select', options: toOptions(PAYROLL_PERIOD_STATUS_LABELS) },
           ]}
         />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có kỳ lương nào" />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có kỳ lương nào" />
         <Pagination page={result.page} totalPages={result.totalPages} total={result.total} basePath="/payroll" searchParams={sp} />
       </Card>
     </>

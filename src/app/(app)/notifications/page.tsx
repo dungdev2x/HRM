@@ -8,6 +8,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { listNotifications } from '@/services/notification.service';
 import type { BadgeTone } from '@/components/ui/Badge';
 import type { NotificationType } from '@/types';
@@ -20,7 +21,7 @@ const TYPE_LABEL: Record<NotificationType, string> = { info: 'Thông tin', succe
 export default async function NotificationsPage({ searchParams }: { searchParams: PageSearchParams }) {
   const user = await requirePageAccess();
   const sp = await searchParams;
-  const result = await listNotifications(user.id, spNumber(sp.page, 1)!, 20, sp.unread === '1');
+  const result = await listNotifications(user.id, spNumber(sp.page, 1)!, parsePageSize(sp.per_page), sp.unread === '1');
 
   return (
     <>

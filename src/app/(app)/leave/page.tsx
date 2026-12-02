@@ -13,6 +13,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDate, formatNumber, todayString } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getAccessScope } from '@/lib/scope';
 import { getApprovalProgressMap, getDecidableRequestIds } from '@/services/approval-engine.service';
@@ -47,7 +48,7 @@ export default async function LeaveRequestsPage({ searchParams }: { searchParams
   const [result, leaveTypes, departments] = await Promise.all([
     listLeaveRequests(scope, {
       page: spNumber(sp.page, 1) ?? 1,
-      pageSize: 20,
+      pageSize: parsePageSize(sp.per_page),
       status: sp.status,
       leave_type_id: sp.leave_type_id,
       department_id: sp.department_id,
@@ -201,7 +202,7 @@ export default async function LeaveRequestsPage({ searchParams }: { searchParams
       />
       <Card flush>
         <FilterBar basePath="/leave" values={sp} fields={filters} />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} />
         <Pagination basePath="/leave" searchParams={sp} page={result.page} totalPages={result.totalPages} total={result.total} />
       </Card>
     </>

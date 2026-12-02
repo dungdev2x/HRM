@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getAccessScope } from '@/lib/scope';
 import { ExportButtons } from '@/components/ui/ExportButtons';
@@ -29,7 +30,7 @@ export default async function LeaveBalancesPage({ searchParams }: { searchParams
     listLeaveBalances(scope, {
       year,
       page: spNumber(sp.page, 1) ?? 1,
-      pageSize: 30,
+      pageSize: parsePageSize(sp.per_page),
       search: sp.search,
       leave_type_id: sp.leave_type_id,
       department_id: sp.department_id,
@@ -141,7 +142,7 @@ export default async function LeaveBalancesPage({ searchParams }: { searchParams
       />
       <Card flush>
         <FilterBar basePath="/leave/balances" values={{ ...sp, year: String(year) }} fields={filters} />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có quỹ phép cho năm này" />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} emptyText="Chưa có quỹ phép cho năm này" />
         <Pagination basePath="/leave/balances" searchParams={sp} page={result.page} totalPages={result.totalPages} total={result.total} />
       </Card>
     </>

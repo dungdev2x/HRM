@@ -8,6 +8,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { departmentOptions } from '@/services/lookup.service';
 import { listShiftAssignments, shiftOptions } from '@/services/shift.service';
@@ -24,7 +25,7 @@ export default async function ShiftAssignmentsPage({ searchParams }: { searchPar
   const [result, shifts, departments] = await Promise.all([
     listShiftAssignments({
       page: spNumber(sp.page, 1) ?? 1,
-      pageSize: 20,
+      pageSize: parsePageSize(sp.per_page),
       search: sp.search,
       shift_id: sp.shift_id,
       department_id: sp.department_id,
@@ -80,7 +81,7 @@ export default async function ShiftAssignmentsPage({ searchParams }: { searchPar
             { name: 'department_id', label: 'Phòng ban', type: 'select', options: departments },
           ]}
         />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} />
         <Pagination basePath="/attendance/shift-assignments" searchParams={sp} page={result.page} totalPages={result.totalPages} total={result.total} />
       </Card>
     </>

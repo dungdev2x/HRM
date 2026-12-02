@@ -7,6 +7,7 @@ import { DueLabel, PersonAvatar, PriorityBadge, TaskStatusBadge, taskFormSection
 import { TaskBoard } from '@/components/tasks/TaskBoard';
 import { requirePageAccess } from '@/lib/auth';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { departmentOptions } from '@/services/lookup.service';
 import { getTaskScope, listTaskBoard, listTasks, taskAssigneeOptions, type TaskFilter } from '@/services/task.service';
 import { TASK_PRIORITIES, TASK_PRIORITY_LABELS, TASK_STATUS_COLORS, TASK_STATUS_LABELS, TASK_STATUSES } from '@/types/task';
@@ -37,7 +38,7 @@ export default async function TasksPage({ searchParams }: { searchParams: PageSe
     taskAssigneeOptions(user),
     scope.kind === 'all' ? departmentOptions() : Promise.resolve([]),
     listTaskBoard(user, filter),
-    view === 'list' ? listTasks(user, filter, spNumber(sp.page, 1)!, 20) : Promise.resolve(null),
+    view === 'list' ? listTasks(user, filter, spNumber(sp.page, 1)!, parsePageSize(sp.per_page)) : Promise.resolve(null),
   ]);
 
   const counts = Object.fromEntries(TASK_STATUSES.map((s) => [s, board.cards.filter((c) => c.status === s).length])) as Record<string, number>;

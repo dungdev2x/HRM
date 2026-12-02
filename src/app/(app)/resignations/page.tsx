@@ -12,6 +12,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getAccessScope } from '@/lib/scope';
 import { getApprovalProgressMap, getDecidableRequestIds } from '@/services/approval-engine.service';
@@ -28,7 +29,7 @@ export default async function ResignationsPage({ searchParams }: { searchParams:
     { search: sp.search, status: (sp.status || undefined) as ResignationStatus | undefined },
     scope,
     spNumber(sp.page, 1),
-    20,
+    parsePageSize(sp.per_page),
   );
   const ids = result.items.map((r) => r.id);
   const [decidable, progress] = await Promise.all([getDecidableRequestIds(user, 'resignation', ids), getApprovalProgressMap('resignation', ids)]);
@@ -133,7 +134,7 @@ export default async function ResignationsPage({ searchParams }: { searchParams:
             { name: 'status', label: 'Trạng thái', type: 'select', options: toOptions(RESIGNATION_STATUS_LABELS) },
           ]}
         />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} />
         <Pagination page={result.page} totalPages={result.totalPages} total={result.total} basePath="/resignations" searchParams={sp} />
       </Card>
     </>

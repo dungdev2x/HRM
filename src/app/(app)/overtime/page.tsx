@@ -11,6 +11,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDate, formatNumber, formatTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { getAccessScope } from '@/lib/scope';
 import { getApprovalProgressMap, getDecidableRequestIds } from '@/services/approval-engine.service';
@@ -28,7 +29,7 @@ export default async function OvertimePage({ searchParams }: { searchParams: Pag
   const [result, departments] = await Promise.all([
     listOvertimeRequests(scope, {
       page: spNumber(sp.page, 1) ?? 1,
-      pageSize: 20,
+      pageSize: parsePageSize(sp.per_page),
       status: sp.status,
       overtime_type: sp.overtime_type,
       department_id: sp.department_id,
@@ -126,7 +127,7 @@ export default async function OvertimePage({ searchParams }: { searchParams: Pag
       />
       <Card flush>
         <FilterBar basePath="/overtime" values={sp} fields={filters} />
-        <DataTable columns={columns} rows={result.items} rowKey={(r) => r.id} />
+        <DataTable paginate={false} columns={columns} rows={result.items} rowKey={(r) => r.id} />
         <div className="border-t border-slate-200 px-5 py-2 text-right text-sm text-slate-500">
           Tổng giờ đã duyệt (trang này): <strong className="text-slate-700">{formatNumber(approvedHours)}</strong>
         </div>

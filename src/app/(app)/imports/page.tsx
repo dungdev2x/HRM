@@ -7,6 +7,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { canImportType, listImportJobs } from '@/services/import.service';
 import { IMPORT_STATUS_LABELS, IMPORT_TYPE_LABELS, IMPORT_TYPES } from '@/types/report';
 import { ImportWizard } from './ImportWizard';
@@ -17,7 +18,7 @@ export default async function ImportsPage({ searchParams }: { searchParams: Page
   const user = await requirePageAccess('imports');
   const sp = await searchParams;
   const types = IMPORT_TYPES.filter((t) => canImportType(user, t));
-  const jobs = await listImportJobs(spNumber(sp.page, 1)!);
+  const jobs = await listImportJobs(spNumber(sp.page, 1)!, parsePageSize(sp.per_page));
 
   return (
     <>
@@ -31,7 +32,7 @@ export default async function ImportsPage({ searchParams }: { searchParams: Page
           </Card>
         )}
         <Card title="Lịch sử nhập" flush>
-          <DataTable
+          <DataTable paginate={false}
             rows={jobs.items}
             rowKey={(j) => j.id}
             emptyText="Chưa có lần nhập nào"

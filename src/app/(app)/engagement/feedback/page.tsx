@@ -8,6 +8,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { spNumber, type PageSearchParams } from '@/lib/page';
+import { parsePageSize } from '@/lib/page-size';
 import { can } from '@/lib/permissions';
 import { listFeedback, lookupFeedback } from '@/services/feedback.service';
 import { departmentOptions } from '@/services/lookup.service';
@@ -26,7 +27,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Pag
   const [departments, lookup, list] = await Promise.all([
     departmentOptions(),
     sp.code ? lookupFeedback(sp.code) : Promise.resolve(null),
-    manage ? listFeedback({ status: sp.status, category: sp.category, search: sp.search }, spNumber(sp.page, 1)!, 20) : Promise.resolve(null),
+    manage ? listFeedback({ status: sp.status, category: sp.category, search: sp.search }, spNumber(sp.page, 1)!, parsePageSize(sp.per_page)) : Promise.resolve(null),
   ]);
 
   return (
