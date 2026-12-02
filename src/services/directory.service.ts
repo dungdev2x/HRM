@@ -2,6 +2,7 @@ import 'server-only';
 import { query, queryOne, WhereBuilder } from '@/lib/db';
 import { NotFoundError } from '@/lib/errors';
 import type { DirectoryEntry, OrgChartNode } from '@/types/selfservice';
+import { getOrgAsOf } from './employee-change.service';
 
 /**
  * Danh ba & so do to chuc.
@@ -89,14 +90,24 @@ interface PersonRow {
  * So do theo quan ly truc tiep (employees.manager_id).
  * Goc = nhan vien khong co quan ly (hoac quan ly da nghi viec). Chong vong lap neu du lieu sai.
  */
-export async function getPeopleOrgChart(): Promise<OrgChartNode[]> {
-  const rows = await query<PersonRow>(
-    `SELECT e.id, e.full_name, e.manager_id, p.name AS position_name, d.name AS department_name, p.level
-     FROM employees e
-     LEFT JOIN positions p ON p.id = e.position_id
-     LEFT JOIN departments d ON d.id = e.department_id
-     WHERE ${ACTIVE}`,
-  );
+export async function getPeopleOrgChart(asOf?: string): Promise<OrgChartNode[]> {
+  // asOf: dung lai quan he quan ly / phong ban / chuc vu tai ngay do (ho so theo thoi gian)
+  const rows: PersonRow[] = asOf
+    ? (await getOrgAsOf(asOf)).map((p) => ({
+        id: p.id,
+        full_name: p.full_name,
+        manager_id: p.manager_id,
+        position_name: p.position_name,
+        department_name: p.department_name,
+        level: p.position_level,
+      }))
+    : await query<PersonRow>(
+        `SELECT e.id, e.full_name, e.manager_id, p.name AS position_name, d.name AS department_name, p.level
+         FROM employees e
+         LEFT JOIN positions p ON p.id = e.position_id
+         LEFT JOIN departments d ON d.id = e.department_id
+         WHERE ${ACTIVE}`,
+      );
   const ids = new Set(rows.map((r) => r.id));
   const byManager = new Map<number | null, PersonRow[]>();
   for (const r of rows) {
@@ -141,8 +152,11 @@ interface DeptRow {
   headcount: number;
 }
 
-/** So do theo cay phong ban: moi nut la phong ban, kem truong phong va so nhan su (gom phong ban con) */
-export async function getDepartmentOrgChart(): Promise<OrgChartNode[]> {
+/**
+ * So do theo cay phong ban: moi nut la phong ban, kem truong phong va so nhan su (gom phong ban con).
+ * asOf: so nhan su tinh theo phong ban cua tung nhan vien tai ngay do (cay phong ban, truong phong lay hien tai).
+ */
+export async function getDepartmentOrgChart(asOf?: string): Promise<OrgChartNode[]> {
   const rows = await query<DeptRow>(
     `SELECT d.id, d.name, d.code, d.parent_id, d.manager_id, m.full_name AS manager_name, mp.name AS manager_position,
        (SELECT COUNT(*) FROM employees e WHERE e.department_id = d.id AND ${ACTIVE}) AS headcount
@@ -151,6 +165,13 @@ export async function getDepartmentOrgChart(): Promise<OrgChartNode[]> {
      LEFT JOIN positions mp ON mp.id = m.position_id
      WHERE d.is_active = 1`,
   );
+  if (asOf) {
+    const headcount = new Map<number, number>();
+    for (const p of await getOrgAsOf(asOf)) {
+      if (p.department_id) headcount.set(p.department_id, (headcount.get(p.department_id) ?? 0) + 1);
+    }
+    for (const r of rows) r.headcount = headcount.get(r.id) ?? 0;
+  }
   const ids = new Set(rows.map((r) => r.id));
   const visited = new Set<number>();
   const build = (r: DeptRow): OrgChartNode => {

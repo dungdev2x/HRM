@@ -13,7 +13,7 @@ const TABS: { key: EmployeeTab; label: string; path: string }[] = [
   { key: 'contracts', label: 'Hợp đồng', path: '/contracts' },
   { key: 'dependents', label: 'Người phụ thuộc', path: '/dependents' },
   { key: 'documents', label: 'Tài liệu', path: '/documents' },
-  { key: 'history', label: 'Quá trình công tác', path: '/history' },
+  { key: 'history', label: 'Quá trình & quyết định', path: '/history' },
 ];
 
 export interface EmployeeHeaderProps {

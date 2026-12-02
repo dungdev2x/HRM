@@ -29,7 +29,7 @@ export default async function EmployeeTasksPage({ params }: { params: PageParams
         <div className="card p-8">
           <EmptyState
             title="Bạn không xem được công việc của nhân viên này"
-            description="Công việc chỉ hiển thị với chính nhân viên, trưởng phòng / trưởng ban quản lý nhân viên và quản trị hệ thống."
+            description="Chỉ nhân viên, trưởng phòng hoặc trưởng ban phụ trách và quản trị hệ thống được xem công việc này"
           />
         </div>
       </>

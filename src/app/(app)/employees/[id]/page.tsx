@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { DescriptionList } from '@/components/ui/misc';
 import { requirePageAccess } from '@/lib/auth';
-import { formatCurrency, formatDate, label } from '@/lib/format';
-import { findOr404, type PageParams } from '@/lib/page';
+import { formatCurrency, formatDate, label, todayString } from '@/lib/format';
+import { findOr404, type PageParams, type PageSearchParams } from '@/lib/page';
 import { can } from '@/lib/permissions';
+import { countScheduledChanges, getEmployeeAsOf } from '@/services/employee-change.service';
 import { getEmployeeForUser } from '@/services/employee.service';
 import {
   EDUCATION_LEVEL_LABELS,
@@ -13,14 +14,23 @@ import {
   MARITAL_STATUS_LABELS,
   PIT_METHOD_LABELS,
 } from '@/types';
+import { AsOfSnapshotCard } from './AsOfSnapshotCard';
 import { EmployeeHeader } from './EmployeeHeader';
 
-export default async function EmployeeDetailPage({ params }: { params: PageParams }) {
+export default async function EmployeeDetailPage({ params, searchParams }: { params: PageParams; searchParams: PageSearchParams }) {
   const user = await requirePageAccess('employees');
   const { id } = await params;
   const e = await findOr404(getEmployeeForUser(Number(id), user));
   const canManage = can(user.role, 'employees', 'manage');
   const showSalary = can(user.role, 'payroll', 'manage') || canManage;
+  // "Xem ho so tai ngay": ?as_of=YYYY-MM-DD
+  const today = todayString();
+  const asOfParam = (await searchParams).as_of;
+  const asOf = asOfParam && /^\d{4}-\d{2}-\d{2}$/.test(asOfParam) ? asOfParam : null;
+  const [snapshot, scheduledCount] = await Promise.all([
+    getEmployeeAsOf(e.id, asOf ?? today, { includeSalary: showSalary }),
+    countScheduledChanges(e.id),
+  ]);
 
   return (
     <>
@@ -55,6 +65,7 @@ export default async function EmployeeDetailPage({ params }: { params: PageParam
           </div>
         </Card>
         <div className="space-y-6 lg:col-span-2">
+          <AsOfSnapshotCard data={snapshot} selected={asOf} scheduledCount={scheduledCount} showSalary={showSalary} />
           <Card title="Thông tin cá nhân">
             <DescriptionList
               columns={3}
