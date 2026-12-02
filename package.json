@@ -14,7 +14,8 @@
     "db:status": "tsx database/migrate.ts status",
     "db:fresh": "tsx database/migrate.ts fresh",
     "db:make": "tsx database/migrate.ts make",
-    "db:seed": "tsx database/seed.ts"
+    "db:seed": "tsx database/seed.ts",
+    "db:seed:extras": "tsx --conditions=react-server database/seed-extras.mts"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.10",

@@ -46,6 +46,14 @@ export const NAVIGATION: NavGroup[] = [
       single('Bảng điều khiển', 'home', '/', 'dashboard'),
       single('Công việc', 'briefcase', '/tasks', 'tasks'),
       {
+        label: 'Quy trình',
+        icon: 'flow',
+        tabs: [
+          { label: 'Phiếu quy trình', href: '/processes', module: 'processes' },
+          { label: 'Mẫu quy trình', href: '/processes/templates', module: 'processes' },
+        ],
+      },
+      {
         label: 'Hộp duyệt',
         icon: 'inbox',
         tabs: [
