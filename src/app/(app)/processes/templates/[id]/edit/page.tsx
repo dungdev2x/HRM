@@ -5,7 +5,7 @@ import { findOr404, type PageParams } from '@/lib/page';
 import { activeUserOptions, roleCodeOptions } from '@/services/approval-workflow.service';
 import { getProcessTemplate } from '@/services/process.service';
 import { toEditorData } from '../../editor-data';
-import { ProcessTemplateEditor } from '../../ProcessTemplateEditor';
+import { ProcessDesigner } from '../../ProcessDesigner';
 
 export const metadata = { title: 'Sửa mẫu quy trình' };
 
@@ -20,7 +20,7 @@ export default async function EditProcessTemplatePage({ params }: { params: Page
     <>
       <PageHeader
         title={t.name}
-        description={`${t.code} · ${t.instance_count} phiếu đã tạo${t.running_count ? `, ${t.running_count} đang chạy (giữ nguyên các bước cũ khi bạn sửa mẫu)` : ''}`}
+        description={`${t.code} · ${t.instance_count} phiếu đã tạo${t.running_count ? `, ${t.running_count} đang chạy (phiếu đang chạy giữ nguyên sơ đồ cũ)` : ''}`}
         breadcrumbs={[{ label: 'Mẫu quy trình', href: '/processes/templates' }, { label: t.name }]}
         actions={
           <ActionMenu
@@ -41,7 +41,7 @@ export default async function EditProcessTemplatePage({ params }: { params: Page
           />
         }
       />
-      <ProcessTemplateEditor templateId={t.id} initialMeta={data.meta} initialSteps={data.steps} roles={roles} users={users} />
+      <ProcessDesigner templateId={t.id} initialMeta={data.meta} initialGraph={data.graph} roles={roles} users={users} />
     </>
   );
 }

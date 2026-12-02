@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@headlessui/react": "^2.2.10",
+    "@xyflow/react": "^12.12.1",
     "bcryptjs": "^3.0.2",
     "docx": "^9.16.2",
     "exceljs": "^4.4.0",

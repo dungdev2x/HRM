@@ -10,6 +10,9 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { requirePageAccess } from '@/lib/auth';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { findOr404, type PageParams } from '@/lib/page';
+import { ProcessGraphView } from '@/components/processes/flow/ProcessGraphView';
+import { isStepNode, nextNodeId, stepConfig, type ProcessGraph } from '@/lib/process-graph';
+import { activeUserOptions, roleCodeOptions } from '@/services/approval-workflow.service';
 import { getProcessInstanceDetail } from '@/services/process.service';
 import {
   PROCESS_ASSIGNEE_TYPE_LABELS,
@@ -35,7 +38,25 @@ function assigneeLine(s: ProcessInstanceStepWithNames): string {
   return `${s.assignee_name ?? 'Chưa xác định người phụ trách'} · ${PROCESS_ASSIGNEE_TYPE_LABELS[s.assignee_type].toLowerCase()}`;
 }
 
-function StepActions({ instanceId, step }: { instanceId: number; step: ProcessInstanceStepWithNames }) {
+/** Dong phu tung nut tren so do: nguoi phu trach (lan kich hoat gan nhat hoac theo cau hinh) · thoi han */
+function nodeSubtitles(graph: ProcessGraph, steps: ProcessInstanceStepWithNames[], roles: Map<string, string>, users: Map<number, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const n of graph.nodes.filter(isStepNode)) {
+    const c = stepConfig(n);
+    const last = [...steps].reverse().find((s) => s.node_id === n.id);
+    const who = last
+      ? (last.assignee_name ?? last.role_name ?? last.assignee_role ?? 'Chưa xác định')
+      : c.assignee_type === 'role'
+        ? (roles.get(c.assignee_role ?? '') ?? c.assignee_role ?? 'Vai trò')
+        : c.assignee_type === 'user'
+          ? (users.get(c.assignee_user_id ?? 0) ?? 'Người dùng')
+          : PROCESS_ASSIGNEE_TYPE_LABELS[c.assignee_type];
+    out[n.id] = `${who} · ${c.duration_days} ngày`;
+  }
+  return out;
+}
+
+function StepActions({ instanceId, step, rejectTarget }: { instanceId: number; step: ProcessInstanceStepWithNames; rejectTarget: string | null }) {
   const endpoint = `/api/processes/${instanceId}/steps/${step.id}`;
   if (step.step_type === 'approval') {
     return (
@@ -57,7 +78,7 @@ function StepActions({ instanceId, step }: { instanceId: number; step: ProcessIn
           body={{ action: 'reject' }}
           variant="danger"
           promptTitle="Từ chối"
-          confirmMessage="Từ chối sẽ kết thúc phiếu quy trình với trạng thái bị từ chối."
+          confirmMessage={rejectTarget ? `Phiếu sẽ quay lại bước “${rejectTarget}” để làm lại; người phụ trách bước đó nhận được lý do từ chối.` : 'Từ chối sẽ kết thúc phiếu quy trình với trạng thái bị từ chối.'}
           promptMessage="Lý do từ chối"
           promptField="note"
           promptRequired
@@ -110,6 +131,21 @@ export default async function ProcessInstancePage({ params }: { params: PagePara
   const pct = processProgress(p.finished_steps, p.total_steps);
   const running = p.status === 'in_progress';
   const color = processColor(p.category, p.color);
+  const graph = p.graph;
+  const [roleOpts, userOpts] = graph ? await Promise.all([roleCodeOptions(), activeUserOptions()]) : [[], []];
+  const subtitles = graph
+    ? nodeSubtitles(
+        graph,
+        p.steps,
+        new Map(roleOpts.map((r) => [String(r.value), r.label])),
+        new Map(userOpts.map((u) => [Number(u.value), u.label.replace(/\s*\(.*\)$/, '')])),
+      )
+    : {};
+  const rejectTargetOf = (s: ProcessInstanceStepWithNames): string | null => {
+    const t = graph && s.node_id ? nextNodeId(graph, s.node_id, 'rejected') : null;
+    const n = t ? graph?.nodes.find((x) => x.id === t) : null;
+    return n && isStepNode(n) ? n.data.name : null;
+  };
 
   return (
     <>
@@ -175,8 +211,19 @@ export default async function ProcessInstancePage({ params }: { params: PagePara
         )}
       </Card>
 
+      {graph && (
+        <Card title="Sơ đồ quy trình" className="mb-6">
+          <ProcessGraphView
+            graph={graph}
+            steps={p.steps.map((s) => ({ node_id: s.node_id, sort_order: s.sort_order, status: s.status }))}
+            endNodeId={p.end_node_id}
+            subtitles={subtitles}
+          />
+        </Card>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Các bước thực hiện" className="lg:col-span-2">
+        <Card title="Lịch sử xử lý" className="lg:col-span-2">
           <ol className="relative">
             {p.steps.map((s, idx) => {
               const dot = DOT[s.status];
@@ -233,7 +280,7 @@ export default async function ProcessInstancePage({ params }: { params: PagePara
                     {s.note && <p className={`mt-1 text-sm italic ${s.status === 'rejected' ? 'text-red-700' : 'text-slate-600'}`}>“{s.note}”</p>}
                     {active && p.permissions.can_act && (
                       <div className="mt-3 border-t border-slate-200 pt-3">
-                        <StepActions instanceId={p.id} step={s} />
+                        <StepActions instanceId={p.id} step={s} rejectTarget={rejectTargetOf(s)} />
                       </div>
                     )}
                   </div>

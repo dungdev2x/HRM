@@ -62,7 +62,7 @@ export default async function ProcessesPage({ searchParams }: { searchParams: Pa
   ];
 
   const statCards: { label: string; value: number; href: string; tone: string; accent?: boolean }[] = [
-    { label: 'Chờ tôi xử lý', value: stats.my_turn, href: '/processes?mine=assigned&status=in_progress', tone: 'bg-brand-500', accent: stats.my_turn > 0 },
+    { label: 'Chờ xử lý', value: stats.my_turn, href: '/processes?mine=assigned&status=in_progress', tone: 'bg-brand-500', accent: stats.my_turn > 0 },
     { label: 'Đang thực hiện', value: stats.in_progress, href: '/processes?status=in_progress', tone: 'bg-blue-500' },
     { label: 'Bước quá hạn', value: stats.overdue, href: '/processes?mine=overdue', tone: 'bg-red-500', accent: stats.overdue > 0 },
     { label: 'Đã hoàn thành', value: stats.completed, href: '/processes?status=completed', tone: 'bg-emerald-500' },

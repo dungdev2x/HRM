@@ -1,3 +1,4 @@
+import type { ProcessGraph } from '@/lib/process-graph/types';
 import type { DateString, DateTimeString } from './common';
 
 /* ------------------------------------------------------------------ */
@@ -92,6 +93,8 @@ export interface ProcessTemplate {
   description: string | null;
   color: string | null;
   is_active: boolean;
+  /** So do quy trinh (NULL = mau cu chua co so do) */
+  graph: ProcessGraph | null;
   created_by: number | null;
   updated_by: number | null;
   created_at: DateTimeString;
@@ -101,6 +104,7 @@ export interface ProcessTemplate {
 export interface ProcessTemplateStep {
   id: number;
   template_id: number;
+  node_id: string | null;
   sort_order: number;
   name: string;
   description: string | null;
@@ -125,6 +129,10 @@ export interface ProcessTemplateWithSteps extends ProcessTemplate {
   instance_count: number;
   running_count: number;
   created_by_name: string | null;
+  /** Tong thoi han theo duong chinh (ngay) */
+  main_days: number;
+  /** Co nhanh tu choi (lam lai / ket thuc rieng) */
+  has_branches: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -143,6 +151,10 @@ export interface ProcessInstance {
   note: string | null;
   status: ProcessInstanceStatus;
   current_step_order: number | null;
+  /** So buoc tren duong chinh cua so do (tinh tien do) */
+  planned_steps: number;
+  /** Nut ket thuc da toi (NULL khi chua ket thuc / bi tu choi khong qua nut ket thuc) */
+  end_node_id: string | null;
   started_at: DateTimeString;
   due_date: DateString | null;
   completed_at: DateTimeString | null;
@@ -170,7 +182,9 @@ export interface ProcessInstanceListItem extends ProcessInstance {
 export interface ProcessInstanceStep {
   id: number;
   instance_id: number;
+  /** Thu tu kich hoat (1 nut co the kich hoat nhieu lan khi lam lai) */
   sort_order: number;
+  node_id: string | null;
   name: string;
   description: string | null;
   checklist: string | null;
@@ -206,10 +220,12 @@ export interface ProcessInstancePermissions {
 export interface ProcessInstanceDetail extends ProcessInstanceListItem {
   subject_department: string | null;
   steps: ProcessInstanceStepWithNames[];
+  /** Ban chup so do luc khoi tao phieu */
+  graph: ProcessGraph | null;
   permissions: ProcessInstancePermissions;
 }
 
-/** Tien do (%) = so buoc da xong hoac bo qua / tong so buoc */
+/** Tien do (%) = so buoc (nut) da xong hoac bo qua / so buoc tren duong chinh */
 export function processProgress(finished: number, total: number): number {
   return total > 0 ? Math.round((Number(finished) / Number(total)) * 100) : 0;
 }

@@ -26,7 +26,7 @@ export default async function ProcessTemplatesPage({ searchParams }: { searchPar
     <>
       <PageHeader
         title="Mẫu quy trình"
-        description="Định nghĩa các quy trình nghiệp vụ gồm nhiều bước tuần tự, người phụ trách và thời hạn từng bước. Sửa mẫu không ảnh hưởng các phiếu đang chạy."
+        description="Thiết kế quy trình nghiệp vụ dạng sơ đồ: các bước, nhánh duyệt / từ chối, người phụ trách và thời hạn từng bước. Sửa mẫu không ảnh hưởng các phiếu đang chạy."
         actions={canManage && <LinkButton href="/processes/templates/new">+ Thêm quy trình</LinkButton>}
       />
       <Card flush>
@@ -81,6 +81,11 @@ export default async function ProcessTemplatesPage({ searchParams }: { searchPar
                       </span>
                     </li>
                   ))}
+                  {t.has_branches && (
+                    <li>
+                      <Badge tone="orange">Có nhánh từ chối</Badge>
+                    </li>
+                  )}
                 </ol>
               ),
             },
@@ -88,7 +93,11 @@ export default async function ProcessTemplatesPage({ searchParams }: { searchPar
               key: 'duration',
               header: 'Thời hạn',
               align: 'right',
-              render: (t) => <span className="whitespace-nowrap tabular-nums">{t.steps.reduce((s, x) => s + Number(x.duration_days), 0)} ngày</span>,
+              render: (t) => (
+                <span className="whitespace-nowrap tabular-nums" title="Tổng thời hạn các bước trên đường chính (không tính làm lại)">
+                  {t.main_days} ngày
+                </span>
+              ),
             },
             {
               key: 'usage',

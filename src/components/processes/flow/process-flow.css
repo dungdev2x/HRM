@@ -1,0 +1,77 @@
+/*
+ * Giao dien React Flow cho so do quy trinh: dung bien mau cua ung dung (slate / brand)
+ * nen tu doi theo che do sang / toi (lop .dark tren <html>).
+ */
+.process-flow.react-flow {
+  --xy-background-color: var(--color-slate-50);
+  --xy-background-pattern-dots-color: var(--color-slate-300);
+  --xy-edge-stroke: var(--color-slate-400);
+  --xy-edge-stroke-width: 1.6;
+  --xy-edge-stroke-selected: var(--color-brand-500);
+  --xy-connectionline-stroke: var(--color-brand-500);
+  --xy-connectionline-stroke-width: 2;
+  --xy-minimap-background-color: var(--color-white);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--color-slate-200) 55%, transparent);
+  --xy-minimap-node-background-color: var(--color-slate-300);
+  --xy-controls-button-background-color: var(--color-white);
+  --xy-controls-button-background-color-hover: var(--color-slate-100);
+  --xy-controls-button-color: var(--color-slate-600);
+  --xy-controls-button-color-hover: var(--color-slate-900);
+  --xy-controls-button-border-color: var(--color-slate-200);
+  --xy-controls-box-shadow: 0 1px 3px rgb(16 24 40 / 0.12);
+  --xy-edge-label-background-color: var(--color-white);
+  --xy-edge-label-color: var(--color-slate-700);
+  --xy-selection-background-color: color-mix(in srgb, var(--color-brand-500) 8%, transparent);
+  --xy-selection-border: 1px dashed var(--color-brand-500);
+  --xy-attribution-background-color: transparent;
+  font-family: inherit;
+}
+
+.process-flow .react-flow__controls {
+  border-radius: 10px;
+  overflow: hidden;
+}
+.process-flow .react-flow__minimap {
+  border-radius: 10px;
+  border: 1px solid var(--color-slate-200);
+  overflow: hidden;
+}
+
+/* Nut tron noi canh */
+.process-flow .react-flow__handle {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-white);
+  background: var(--color-slate-400);
+}
+.process-flow .react-flow__handle.pf-handle-approved {
+  background: #10b981;
+}
+.process-flow .react-flow__handle.pf-handle-rejected {
+  background: #ef4444;
+}
+.process-flow .react-flow__handle-connecting,
+.process-flow .react-flow__handle:hover {
+  transform: scale(1.25);
+}
+.process-flow.pf-readonly .react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Nhan canh */
+.process-flow .react-flow__edge-textbg {
+  fill: var(--color-white);
+}
+.process-flow .react-flow__edge-text {
+  font-size: 11px;
+  font-weight: 600;
+}
+.process-flow .react-flow__edge.selected .react-flow__edge-path {
+  stroke-width: 2.6;
+}
+
+/* Canh da di qua tren phieu: net dut chay */
+.process-flow .pf-edge-dim .react-flow__edge-path {
+  opacity: 0.35;
+}

@@ -4,6 +4,20 @@ import { AppError, ForbiddenError, NotFoundError } from '@/lib/errors';
 import { toDateTimeString, todayString } from '@/lib/format';
 import { notifyRoles, notifyUser, notifyUsersWithPermission, type NotifyInput } from '@/lib/notify';
 import { can } from '@/lib/permissions';
+import {
+  findNode,
+  isStepNode,
+  linearStepsToGraph,
+  mainPath,
+  nextNodeId,
+  parseProcessGraph,
+  processGraphSummary,
+  stepConfig,
+  stepNodesInOrder,
+  validateProcessGraph,
+  type ProcessEndOutcome,
+  type ProcessGraph,
+} from '@/lib/process-graph';
 import type { Paginated, SelectOption, SessionUser } from '@/types';
 import {
   PROCESS_INSTANCE_STATUSES,
@@ -13,10 +27,11 @@ import {
   type ProcessInstanceStep,
   type ProcessInstanceStepWithNames,
   type ProcessTemplate,
+  type ProcessTemplateStep,
   type ProcessTemplateStepWithNames,
   type ProcessTemplateWithSteps,
 } from '@/types/process';
-import type { ProcessStartInput, ProcessStepActionInput, ProcessStepInput, ProcessTemplateInput } from '@/validations/process';
+import type { ProcessStartInput, ProcessStepActionInput, ProcessTemplateInput } from '@/validations/process';
 
 /* ------------------------------------------------------------------ */
 /* Tien ich                                                            */
@@ -27,15 +42,6 @@ export function addDays(date: string, days: number): string {
   const d = new Date(`${date.slice(0, 10)}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
-}
-
-/** Han tung buoc = ngay bat dau + tong thoi han cac buoc tu dau den buoc do */
-export function computeStepDueDates(startDate: string, durations: number[]): string[] {
-  let acc = 0;
-  return durations.map((d) => {
-    acc += Math.max(0, Number(d) || 0);
-    return addDays(startDate, acc);
-  });
 }
 
 /** Quan tri quy trinh: cau hinh mau, xem va xu ly moi phieu */
@@ -60,6 +66,25 @@ const SELECT_TEMPLATE_STEPS = `
   LEFT JOIN roles r ON r.code = s.assignee_role
   LEFT JOIN users u ON u.id = s.assignee_user_id`;
 
+/** So do cua mau: cot graph, mau cu chua co so do -> chuyen tu danh sach buoc */
+function templateGraph(t: { graph: unknown }, steps: ProcessTemplateStep[]): ProcessGraph {
+  return parseProcessGraph(t.graph) ?? linearStepsToGraph(steps.map((s) => ({ ...s, is_required: Boolean(Number(s.is_required)) })));
+}
+
+function withGraph(t: ProcessTemplateWithSteps, steps: ProcessTemplateStepWithNames[]): ProcessTemplateWithSteps {
+  const graph = templateGraph(t, steps);
+  const sum = processGraphSummary(graph);
+  return {
+    ...bool(t),
+    graph,
+    instance_count: Number(t.instance_count),
+    running_count: Number(t.running_count),
+    steps: steps.map(bool),
+    main_days: sum.main_days,
+    has_branches: sum.has_branches,
+  };
+}
+
 /** Danh sach mau quy trinh kem buoc (activeOnly: chi mau dang dung) */
 export async function listProcessTemplates(opts: { activeOnly?: boolean; search?: string; category?: string } = {}): Promise<ProcessTemplateWithSteps[]> {
   const w = new WhereBuilder();
@@ -81,12 +106,12 @@ export async function listProcessTemplates(opts: { activeOnly?: boolean; search?
     `${SELECT_TEMPLATE_STEPS} WHERE s.template_id IN (${templates.map(() => '?').join(',')}) ORDER BY s.template_id, s.sort_order`,
     templates.map((t) => t.id),
   );
-  return templates.map((t) => ({
-    ...bool(t),
-    instance_count: Number(t.instance_count),
-    running_count: Number(t.running_count),
-    steps: steps.filter((s) => s.template_id === t.id).map(bool),
-  }));
+  return templates.map((t) =>
+    withGraph(
+      t,
+      steps.filter((s) => s.template_id === t.id),
+    ),
+  );
 }
 
 export async function getProcessTemplate(id: number): Promise<ProcessTemplateWithSteps> {
@@ -99,7 +124,7 @@ export async function getProcessTemplate(id: number): Promise<ProcessTemplateWit
   );
   if (!t) throw new NotFoundError('Mẫu quy trình');
   const steps = await query<ProcessTemplateStepWithNames>(`${SELECT_TEMPLATE_STEPS} WHERE s.template_id = ? ORDER BY s.sort_order`, [id]);
-  return { ...bool(t), instance_count: Number(t.instance_count), running_count: Number(t.running_count), steps: steps.map(bool) };
+  return withGraph(t, steps);
 }
 
 /** Lua chon mau dang dung co it nhat 1 buoc (o chon khi khoi tao phieu) */
@@ -117,38 +142,44 @@ export async function processTemplateFilterOptions(): Promise<SelectOption[]> {
   return rows.map((r) => ({ value: r.id, label: r.name }));
 }
 
-async function validateStepRefs(steps: ProcessStepInput[], conn: Queryable): Promise<void> {
-  const roles = Array.from(new Set(steps.map((s) => s.assignee_role).filter((r): r is string => !!r)));
+/** Kiem tra vai tro / nguoi dung duoc chon trong cac buoc cua so do */
+async function validateStepRefs(graph: ProcessGraph, conn: Queryable): Promise<void> {
+  const steps = graph.nodes.filter(isStepNode).map(stepConfig);
+  const roles = Array.from(new Set(steps.map((s) => (s.assignee_type === 'role' ? s.assignee_role : null)).filter((r): r is string => !!r)));
   if (roles.length) {
     const found = await query<{ code: string }>(`SELECT code FROM roles WHERE code IN (${roles.map(() => '?').join(',')})`, roles, conn);
     const missing = roles.filter((r) => !found.some((f) => f.code === r));
     if (missing.length) throw new AppError(`Vai trò không tồn tại: ${missing.join(', ')}`, 422);
   }
-  const users = Array.from(new Set(steps.map((s) => s.assignee_user_id).filter((u): u is number => !!u)));
+  const users = Array.from(new Set(steps.map((s) => (s.assignee_type === 'user' ? s.assignee_user_id : null)).filter((u): u is number => !!u)));
   if (users.length) {
     const found = await query<{ id: number }>(`SELECT id FROM users WHERE id IN (${users.map(() => '?').join(',')})`, users, conn);
     if (found.length !== users.length) throw new AppError('Người phụ trách được chọn không tồn tại', 422);
   }
 }
 
-async function insertTemplateSteps(templateId: number, steps: ProcessStepInput[], conn: Queryable): Promise<void> {
+/** Dong bo bang process_template_steps tu so do (duong chinh truoc, nhanh phu sau) */
+async function syncTemplateSteps(templateId: number, graph: ProcessGraph, conn: Queryable): Promise<void> {
+  await execute('DELETE FROM process_template_steps WHERE template_id = ?', [templateId], conn);
   let order = 0;
-  for (const s of steps) {
+  for (const n of stepNodesInOrder(graph)) {
+    const c = stepConfig(n);
     order += 1;
     await insertRow(
       'process_template_steps',
       {
         template_id: templateId,
+        node_id: n.id,
         sort_order: order,
-        name: s.name,
-        description: s.description,
-        checklist: s.checklist,
-        step_type: s.step_type,
-        assignee_type: s.assignee_type,
-        assignee_role: s.assignee_role,
-        assignee_user_id: s.assignee_user_id,
-        duration_days: s.duration_days,
-        is_required: s.is_required ? 1 : 0,
+        name: n.data.name,
+        description: c.description,
+        checklist: c.checklist,
+        step_type: n.type,
+        assignee_type: c.assignee_type,
+        assignee_role: c.assignee_type === 'role' ? c.assignee_role : null,
+        assignee_user_id: c.assignee_type === 'user' ? c.assignee_user_id : null,
+        duration_days: c.duration_days,
+        is_required: c.is_required ? 1 : 0,
       },
       conn,
     );
@@ -157,7 +188,7 @@ async function insertTemplateSteps(templateId: number, steps: ProcessStepInput[]
 
 export async function createProcessTemplate(user: SessionUser, input: ProcessTemplateInput): Promise<number> {
   return transaction(async (conn) => {
-    await validateStepRefs(input.steps, conn);
+    await validateStepRefs(input.graph, conn);
     const id = await insertRow(
       'process_templates',
       {
@@ -167,29 +198,29 @@ export async function createProcessTemplate(user: SessionUser, input: ProcessTem
         description: input.description,
         color: input.color,
         is_active: input.is_active ? 1 : 0,
+        graph: JSON.stringify(input.graph),
         created_by: user.id,
         updated_by: user.id,
       },
       conn,
     );
-    await insertTemplateSteps(id, input.steps, conn);
+    await syncTemplateSteps(id, input.graph, conn);
     return id;
   });
 }
 
-/** Cap nhat mau: thay toan bo danh sach buoc. Phieu dang chay giu ban chup cu. */
+/** Cap nhat mau: thay toan bo so do. Phieu dang chay giu ban chup cu. */
 export async function updateProcessTemplate(id: number, user: SessionUser, input: ProcessTemplateInput): Promise<void> {
   await transaction(async (conn) => {
     const exists = await queryOne<{ id: number }>('SELECT id FROM process_templates WHERE id = ? FOR UPDATE', [id], conn);
     if (!exists) throw new NotFoundError('Mẫu quy trình');
-    await validateStepRefs(input.steps, conn);
+    await validateStepRefs(input.graph, conn);
     await execute(
-      'UPDATE process_templates SET code = ?, name = ?, category = ?, description = ?, color = ?, is_active = ?, updated_by = ? WHERE id = ?',
-      [input.code, input.name, input.category, input.description, input.color, input.is_active ? 1 : 0, user.id, id],
+      'UPDATE process_templates SET code = ?, name = ?, category = ?, description = ?, color = ?, is_active = ?, graph = ?, updated_by = ? WHERE id = ?',
+      [input.code, input.name, input.category, input.description, input.color, input.is_active ? 1 : 0, JSON.stringify(input.graph), user.id, id],
       conn,
     );
-    await execute('DELETE FROM process_template_steps WHERE template_id = ?', [id], conn);
-    await insertTemplateSteps(id, input.steps, conn);
+    await syncTemplateSteps(id, input.graph, conn);
   });
 }
 
@@ -261,35 +292,135 @@ async function resolveAssignee(
   }
 }
 
-/** Gui thong bao cho nguoi phu trach khi buoc bat dau */
+/** Thong tin buoc bi tu choi khi tra lai buoc truoc de lam lai */
+interface ReturnInfo {
+  by: string;
+  from: string;
+  reason: string | null;
+}
+
+/** Gui thong bao cho nguoi phu trach khi buoc bat dau (hoac duoc tra lai de lam lai) */
 async function notifyStepActive(
   instance: { id: number; title: string },
   step: { name: string; step_type: string; assignee_type: string; assignee_role: string | null; assignee_user_id: number | null; due_date: string | null },
   conn: Queryable,
+  returned?: ReturnInfo,
 ): Promise<void> {
-  const input: NotifyInput = {
-    title: step.step_type === 'approval' ? `Quy trình cần bạn phê duyệt: ${step.name}` : `Quy trình cần bạn xử lý: ${step.name}`,
-    message: `${instance.title}${step.due_date ? `\nHạn xử lý: ${step.due_date.split('-').reverse().join('/')}` : ''}`,
-    link: `/processes/${instance.id}`,
-    type: step.step_type === 'approval' ? 'approval' : 'info',
-  };
+  const due = step.due_date ? `\nHạn xử lý: ${step.due_date.split('-').reverse().join('/')}` : '';
+  const input: NotifyInput = returned
+    ? {
+        title: `Quy trình được trả lại để làm lại: ${step.name}`,
+        message: `${instance.title}\nBước “${returned.from}” bị từ chối bởi ${returned.by}.\nLý do: ${returned.reason ?? ''}${due}`,
+        link: `/processes/${instance.id}`,
+        type: 'warning',
+      }
+    : {
+        title: step.step_type === 'approval' ? `Quy trình cần bạn phê duyệt: ${step.name}` : `Quy trình cần bạn xử lý: ${step.name}`,
+        message: `${instance.title}${due}`,
+        link: `/processes/${instance.id}`,
+        type: step.step_type === 'approval' ? 'approval' : 'info',
+      };
   if (step.assignee_type === 'role' && step.assignee_role) await notifyRoles([step.assignee_role], input, conn);
   else if (step.assignee_user_id) await notifyUser(step.assignee_user_id, input, conn);
   else await notifyUsersWithPermission('processes', 'manage', { ...input, message: `${input.message}\nChưa xác định được người phụ trách bước này.` }, conn);
 }
 
 /* ------------------------------------------------------------------ */
+/* Bo may chay so do                                                   */
+/* ------------------------------------------------------------------ */
+
+interface RunContext {
+  inst: { id: number; title: string; requester_id: number | null };
+  graph: ProcessGraph;
+  ctx: AssignContext;
+}
+
+type ActivationResult =
+  | { kind: 'step'; name: string; assignee: number | null }
+  | { kind: 'end'; name: string; outcome: ProcessEndOutcome };
+
+async function loadRunContext(
+  inst: Pick<ProcessInstance, 'id' | 'title' | 'requester_id' | 'subject_employee_id'> & { graph_snapshot?: unknown },
+  conn: Queryable,
+): Promise<RunContext> {
+  const graph = parseProcessGraph(inst.graph_snapshot);
+  if (!graph) throw new AppError('Phiếu quy trình chưa có sơ đồ, không thể xử lý tiếp', 409);
+  const req = inst.requester_id ? await queryOne<{ employee_id: number | null }>('SELECT employee_id FROM users WHERE id = ?', [inst.requester_id], conn) : null;
+  return {
+    inst: { id: inst.id, title: inst.title, requester_id: inst.requester_id },
+    graph,
+    ctx: { requesterUserId: inst.requester_id ?? 0, requesterEmployeeId: req?.employee_id ?? null, subjectEmployeeId: inst.subject_employee_id },
+  };
+}
+
+/**
+ * Kich hoat 1 nut cua so do:
+ * - task / approval: tao dong buoc moi (dang xu ly), thu tu = lan kich hoat tiep theo, han = hom nay + thoi han
+ * - end: dong phieu (hoan thanh hoac bi tu choi theo ket qua cua nut)
+ */
+async function activateNode(run: RunContext, nodeId: string, conn: Queryable, returned?: ReturnInfo): Promise<ActivationResult> {
+  const node = findNode(run.graph, nodeId);
+  if (!node || node.type === 'start') throw new AppError('Sơ đồ quy trình không hợp lệ (thiếu nút tiếp theo)', 409);
+  if (node.type === 'end') {
+    const outcome: ProcessEndOutcome = node.data.outcome === 'rejected' ? 'rejected' : 'completed';
+    await execute(
+      'UPDATE process_instances SET status = ?, current_step_order = NULL, end_node_id = ?, completed_at = NOW() WHERE id = ?',
+      [outcome, node.id, run.inst.id],
+      conn,
+    );
+    return { kind: 'end', name: node.data.name, outcome };
+  }
+  const c = stepConfig(node);
+  const assignee = await resolveAssignee(c, run.ctx, conn);
+  const last = await queryOne<{ n: number }>('SELECT COALESCE(MAX(sort_order), 0) AS n FROM process_instance_steps WHERE instance_id = ?', [run.inst.id], conn);
+  const order = Number(last?.n ?? 0) + 1;
+  const row = {
+    instance_id: run.inst.id,
+    node_id: node.id,
+    sort_order: order,
+    name: node.data.name,
+    description: c.description,
+    checklist: c.checklist,
+    step_type: node.type,
+    assignee_type: c.assignee_type,
+    assignee_role: c.assignee_type === 'role' ? c.assignee_role : null,
+    assignee_user_id: assignee,
+    duration_days: c.duration_days,
+    is_required: c.is_required ? 1 : 0,
+    due_date: addDays(todayString(), c.duration_days),
+    status: 'in_progress',
+    started_at: toDateTimeString(new Date()),
+  };
+  await insertRow('process_instance_steps', row, conn);
+  await execute('UPDATE process_instances SET current_step_order = ? WHERE id = ?', [order, run.inst.id], conn);
+  await notifyStepActive(run.inst, row, conn, returned);
+  return { kind: 'step', name: node.data.name, assignee };
+}
+
+/** Bao nguoi khoi tao khi phieu ket thuc */
+async function notifyFinished(run: RunContext, outcome: ProcessEndOutcome, actor: SessionUser, conn: Queryable, detail?: string): Promise<void> {
+  const req = run.inst.requester_id;
+  if (!req || req === actor.id) return;
+  const link = `/processes/${run.inst.id}`;
+  if (outcome === 'completed') await notifyUser(req, { title: `Quy trình đã hoàn thành: ${run.inst.title}`, message: detail, link, type: 'success' }, conn);
+  else await notifyUser(req, { title: `Quy trình bị từ chối: ${run.inst.title}`, message: detail, link, type: 'warning' }, conn);
+}
+
+/* ------------------------------------------------------------------ */
 /* Phieu quy trinh                                                     */
 /* ------------------------------------------------------------------ */
 
-/** Khoi tao phieu tu mau: chup lai cac buoc, xac dinh nguoi phu trach va han tung buoc */
+/** Khoi tao phieu tu mau: chup lai so do, kich hoat buoc dau tien */
 export async function startProcessInstance(user: SessionUser, input: ProcessStartInput): Promise<number> {
   return transaction(async (conn) => {
     const t = await queryOne<ProcessTemplate>('SELECT * FROM process_templates WHERE id = ?', [input.template_id], conn);
     if (!t) throw new NotFoundError('Mẫu quy trình');
     if (!Number(t.is_active)) throw new AppError('Mẫu quy trình đã ngừng sử dụng', 422);
-    const steps = await query<ProcessTemplateStepWithNames>('SELECT * FROM process_template_steps WHERE template_id = ? ORDER BY sort_order', [t.id], conn);
-    if (steps.length === 0) throw new AppError('Mẫu quy trình chưa có bước nào', 422);
+    const steps = await query<ProcessTemplateStep>('SELECT * FROM process_template_steps WHERE template_id = ? ORDER BY sort_order', [t.id], conn);
+    const graph = templateGraph(t, steps);
+    if (!graph.nodes.some(isStepNode)) throw new AppError('Mẫu quy trình chưa có bước nào', 422);
+    const issues = validateProcessGraph(graph);
+    if (issues.length) throw new AppError(`Mẫu quy trình chưa hợp lệ: ${issues[0].message}`, 422);
 
     let subjectName: string | null = null;
     if (input.subject_employee_id) {
@@ -298,8 +429,7 @@ export async function startProcessInstance(user: SessionUser, input: ProcessStar
       subjectName = e.full_name;
     }
 
-    const start = todayString();
-    const dues = computeStepDueDates(start, steps.map((s) => s.duration_days));
+    const main = mainPath(graph);
     const title = input.title ?? `${t.name}${subjectName ? ` - ${subjectName}` : ''}`;
     const instanceId = await insertRow(
       'process_instances',
@@ -313,47 +443,42 @@ export async function startProcessInstance(user: SessionUser, input: ProcessStar
         requester_id: user.id,
         note: input.note,
         status: 'in_progress',
-        current_step_order: 1,
-        due_date: dues[dues.length - 1],
+        current_step_order: null,
+        graph_snapshot: JSON.stringify(graph),
+        planned_steps: main.length,
+        due_date: addDays(todayString(), main.reduce((s, n) => s + stepConfig(n).duration_days, 0)),
       },
       conn,
     );
 
-    const ctx: AssignContext = { requesterUserId: user.id, requesterEmployeeId: user.employee_id, subjectEmployeeId: input.subject_employee_id };
-    let first: ProcessInstanceStep | null = null;
-    for (let i = 0; i < steps.length; i++) {
-      const s = steps[i];
-      const assignee = await resolveAssignee(s, ctx, conn);
-      const row = {
-        instance_id: instanceId,
-        sort_order: i + 1,
-        name: s.name,
-        description: s.description,
-        checklist: s.checklist,
-        step_type: s.step_type,
-        assignee_type: s.assignee_type,
-        assignee_role: s.assignee_role,
-        assignee_user_id: assignee,
-        duration_days: s.duration_days,
-        is_required: Number(s.is_required) ? 1 : 0,
-        due_date: dues[i],
-        status: i === 0 ? 'in_progress' : 'pending',
-        started_at: i === 0 ? toDateTimeString(new Date()) : null,
-      };
-      const id = await insertRow('process_instance_steps', row, conn);
-      if (i === 0) first = { ...(row as unknown as ProcessInstanceStep), id };
-    }
-    if (first) await notifyStepActive({ id: instanceId, title }, first, conn);
+    const run: RunContext = {
+      inst: { id: instanceId, title, requester_id: user.id },
+      graph,
+      ctx: { requesterUserId: user.id, requesterEmployeeId: user.employee_id, subjectEmployeeId: input.subject_employee_id },
+    };
+    const start = graph.nodes.find((n) => n.type === 'start')!;
+    const first = nextNodeId(graph, start.id, 'next');
+    if (!first) throw new AppError('Mẫu quy trình chưa nối bước đầu tiên', 422);
+    await activateNode(run, first, conn);
     return instanceId;
   });
 }
 
 const SELECT_INSTANCE = `
-  SELECT pi.*,
+  SELECT pi.id, pi.template_id, pi.template_name, pi.category, pi.color, pi.title, pi.subject_employee_id, pi.requester_id, pi.note,
+    pi.status, pi.current_step_order, pi.planned_steps, pi.end_node_id, pi.started_at, pi.due_date, pi.completed_at, pi.cancelled_at,
+    pi.cancel_reason, pi.created_at, pi.updated_at,
     ru.full_name AS requester_name,
     se.full_name AS subject_name, se.employee_code AS subject_code,
-    (SELECT COUNT(*) FROM process_instance_steps s WHERE s.instance_id = pi.id) AS total_steps,
-    (SELECT COUNT(*) FROM process_instance_steps s WHERE s.instance_id = pi.id AND s.status IN ('done', 'skipped')) AS finished_steps,
+    pi.planned_steps AS total_steps,
+    CASE WHEN pi.status = 'completed' THEN pi.planned_steps ELSE LEAST(pi.planned_steps, (
+      SELECT COUNT(DISTINCT s.node_id) FROM process_instance_steps s
+      WHERE s.instance_id = pi.id AND s.status IN ('done', 'skipped')
+        AND NOT EXISTS (
+          SELECT 1 FROM process_instance_steps s2
+          WHERE s2.instance_id = s.instance_id AND s2.node_id = s.node_id AND s2.sort_order > s.sort_order AND s2.status IN ('in_progress', 'rejected')
+        )
+    )) END AS finished_steps,
     cs.name AS current_step_name, cs.due_date AS current_step_due,
     cu.full_name AS current_assignee_name, ce.avatar_url AS current_assignee_avatar,
     cs.assignee_role AS current_assignee_role, cr.name AS current_role_name
@@ -369,6 +494,7 @@ const FROM_INSTANCE_COUNT = `
   FROM process_instances pi
   LEFT JOIN employees se ON se.id = pi.subject_employee_id
   LEFT JOIN process_instance_steps cs ON cs.instance_id = pi.id AND cs.sort_order = pi.current_step_order`;
+
 
 /** Dieu kien: phieu nguoi dung duoc xem (khoi tao, lien quan, tung / dang phu trach 1 buoc) */
 function visibilityClause(user: SessionUser): { clause: string; params: (string | number)[] } | null {
@@ -489,15 +615,19 @@ export async function getProcessInstanceDetail(id: number, user: SessionUser): P
   const i = await loadInstance(id);
   const steps = await loadInstanceSteps(id);
   if (!canView(user, i, steps)) throw new ForbiddenError('Bạn không có quyền xem phiếu quy trình này');
-  const dept = i.subject_employee_id
-    ? await queryOne<{ name: string | null }>('SELECT d.name FROM employees e LEFT JOIN departments d ON d.id = e.department_id WHERE e.id = ?', [i.subject_employee_id])
-    : null;
+  const [dept, snap] = await Promise.all([
+    i.subject_employee_id
+      ? queryOne<{ name: string | null }>('SELECT d.name FROM employees e LEFT JOIN departments d ON d.id = e.department_id WHERE e.id = ?', [i.subject_employee_id])
+      : Promise.resolve(null),
+    queryOne<{ graph_snapshot: unknown }>('SELECT graph_snapshot FROM process_instances WHERE id = ?', [id]),
+  ]);
   const current = steps.find((s) => s.status === 'in_progress');
   const running = i.status === 'in_progress';
   return {
     ...i,
     subject_department: dept?.name ?? null,
     steps,
+    graph: parseProcessGraph(snap?.graph_snapshot),
     permissions: {
       can_act: running && !!current && canActOnStep(user, current),
       can_cancel: running && (isProcessManager(user) || i.requester_id === user.id),
@@ -507,14 +637,15 @@ export async function getProcessInstanceDetail(id: number, user: SessionUser): P
 }
 
 /**
- * Xu ly buoc dang thuc hien:
- * - Viec can lam: complete / skip (chi khi buoc khong bat buoc)
- * - Phe duyet: approve / reject (tu choi -> ket thuc phieu voi trang thai bi tu choi)
- * Xong buoc cuoi -> phieu hoan thanh; nguoc lai kich hoat buoc ke tiep va bao nguoi phu trach.
+ * Xu ly buoc dang thuc hien theo so do da chup:
+ * - Viec can lam: complete / skip (chi khi buoc khong bat buoc) -> theo canh 'next'
+ * - Phe duyet: approve -> canh 'approved'; reject (bat buoc ly do) -> canh 'rejected' neu co
+ *   (vd quay lai buoc truoc de lam lai, bao nguoi phu trach kem ly do), khong co -> phieu bi tu choi
+ * Toi nut ket thuc -> phieu hoan thanh (hoac bi tu choi neu nut ket thuc mang ket qua tu choi).
  */
 export async function actOnProcessStep(instanceId: number, stepId: number, user: SessionUser, input: ProcessStepActionInput): Promise<string> {
   return transaction(async (conn) => {
-    const inst = await queryOne<ProcessInstance>('SELECT * FROM process_instances WHERE id = ? FOR UPDATE', [instanceId], conn);
+    const inst = await queryOne<ProcessInstance & { graph_snapshot: unknown }>('SELECT * FROM process_instances WHERE id = ? FOR UPDATE', [instanceId], conn);
     if (!inst) throw new NotFoundError('Phiếu quy trình');
     if (inst.status !== 'in_progress') throw new AppError('Phiếu quy trình đã kết thúc', 409);
     const step = await queryOne<ProcessInstanceStep>('SELECT * FROM process_instance_steps WHERE id = ? AND instance_id = ? FOR UPDATE', [stepId, instanceId], conn);
@@ -527,6 +658,10 @@ export async function actOnProcessStep(instanceId: number, stepId: number, user:
     if (!isApproval && (input.action === 'approve' || input.action === 'reject')) throw new AppError('Bước này là việc cần làm, không phải phê duyệt', 422);
     if (input.action === 'skip' && Number(step.is_required)) throw new AppError('Bước bắt buộc, không thể bỏ qua', 422);
 
+    const run = await loadRunContext(inst, conn);
+    const node = step.node_id ? findNode(run.graph, step.node_id) : undefined;
+    if (!node) throw new AppError('Không tìm thấy bước này trong sơ đồ quy trình', 409);
+
     const newStatus = input.action === 'skip' ? 'skipped' : input.action === 'reject' ? 'rejected' : 'done';
     await execute(
       'UPDATE process_instance_steps SET status = ?, completed_by = ?, completed_at = NOW(), note = ? WHERE id = ?',
@@ -534,35 +669,38 @@ export async function actOnProcessStep(instanceId: number, stepId: number, user:
       conn,
     );
 
-    const link = `/processes/${inst.id}`;
     if (newStatus === 'rejected') {
-      await execute("UPDATE process_instances SET status = 'rejected', current_step_order = NULL, completed_at = NOW() WHERE id = ?", [inst.id], conn);
-      if (inst.requester_id && inst.requester_id !== user.id) {
+      const rejectText = `Bước “${step.name}” bị từ chối bởi ${user.full_name}.\nLý do: ${input.note ?? ''}`;
+      const back = nextNodeId(run.graph, node.id, 'rejected');
+      if (!back) {
+        await execute("UPDATE process_instances SET status = 'rejected', current_step_order = NULL, completed_at = NOW() WHERE id = ?", [inst.id], conn);
+        await notifyFinished(run, 'rejected', user, conn, rejectText);
+        return 'Đã từ chối, phiếu quy trình kết thúc';
+      }
+      const r = await activateNode(run, back, conn, { by: user.full_name, from: step.name, reason: input.note });
+      if (r.kind === 'end') {
+        await notifyFinished(run, r.outcome, user, conn, rejectText);
+        return r.outcome === 'rejected' ? `Đã từ chối, phiếu kết thúc: ${r.name}` : `Đã từ chối, phiếu kết thúc tại “${r.name}”`;
+      }
+      // Bao nguoi khoi tao (neu khong phai chinh nguoi phai lam lai)
+      if (inst.requester_id && inst.requester_id !== user.id && inst.requester_id !== r.assignee) {
         await notifyUser(
           inst.requester_id,
-          { title: `Quy trình bị từ chối: ${inst.title}`, message: `Bước “${step.name}” bị từ chối bởi ${user.full_name}.\nLý do: ${input.note ?? ''}`, link, type: 'warning' },
+          { title: `Quy trình được trả lại: ${inst.title}`, message: `${rejectText}\nQuay lại bước “${r.name}”.`, link: `/processes/${inst.id}`, type: 'warning' },
           conn,
         );
       }
-      return 'Đã từ chối, phiếu quy trình kết thúc';
+      return `Đã từ chối, chuyển lại bước “${r.name}”`;
     }
 
-    const next = await queryOne<ProcessInstanceStep>(
-      "SELECT * FROM process_instance_steps WHERE instance_id = ? AND sort_order > ? AND status = 'pending' ORDER BY sort_order LIMIT 1",
-      [inst.id, step.sort_order],
-      conn,
-    );
-    if (!next) {
-      await execute("UPDATE process_instances SET status = 'completed', current_step_order = NULL, completed_at = NOW() WHERE id = ?", [inst.id], conn);
-      if (inst.requester_id && inst.requester_id !== user.id) {
-        await notifyUser(inst.requester_id, { title: `Quy trình đã hoàn thành: ${inst.title}`, link, type: 'success' }, conn);
-      }
-      return 'Đã hoàn tất toàn bộ quy trình';
+    const target = nextNodeId(run.graph, node.id, node.type === 'approval' ? 'approved' : 'next');
+    if (!target) throw new AppError('Sơ đồ quy trình thiếu bước tiếp theo', 409);
+    const r = await activateNode(run, target, conn);
+    if (r.kind === 'end') {
+      await notifyFinished(run, r.outcome, user, conn, r.outcome === 'rejected' ? `Kết thúc: ${r.name}` : undefined);
+      return r.outcome === 'completed' ? 'Đã hoàn tất toàn bộ quy trình' : `Phiếu quy trình kết thúc: ${r.name}`;
     }
-    await execute("UPDATE process_instance_steps SET status = 'in_progress', started_at = NOW() WHERE id = ?", [next.id], conn);
-    await execute('UPDATE process_instances SET current_step_order = ? WHERE id = ?', [next.sort_order, inst.id], conn);
-    await notifyStepActive(inst, next, conn);
-    return `Đã chuyển sang bước “${next.name}”`;
+    return `Đã chuyển sang bước “${r.name}”`;
   });
 }
 
