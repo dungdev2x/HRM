@@ -3,6 +3,9 @@ import { syncAutomaticPoints } from '@/services/points.service';
 import { dispatchPendingPushes } from '@/services/push.service';
 import { ensureUpcomingProbationReviews } from '@/services/probation.service';
 import { generateCelebrationPosts } from '@/services/social.service';
+import { processApprovalEscalations } from '@/services/approval-escalation.service';
+import { registerEmployeeChangeJobs } from './employee-changes';
+import { registerLeaveAccrualJobs } from './leave-accrual';
 import { registerJob } from './registry';
 
 /**
@@ -53,4 +56,19 @@ export function registerIntegrationJobs(): void {
       return { processed: r.sent, message: `${r.notifications} thông báo · gửi ${r.sent} · lỗi ${r.failed} · xóa ${r.removed} thiết bị hết hạn` };
     },
   });
+
+  registerJob({
+    key: 'approvals.escalate',
+    name: 'Xử lý bước duyệt quá hạn',
+    description: 'Nhắc người duyệt, chuyển lên cấp trên hoặc tự động duyệt các bước quá thời hạn xử lý theo cấu hình luồng duyệt.',
+    schedule: 'every_5_minutes',
+    run: async () => {
+      const r = await processApprovalEscalations();
+      return { processed: r.processed, message: `Nhắc ${r.notified} · chuyển cấp trên ${r.escalated} · tự duyệt ${r.auto_approved} · lỗi ${r.failed}` };
+    },
+  });
+
+  // Quyet dinh nhan su co ngay hieu luc; cong don phep nam va huy phep chuyen het han
+  registerEmployeeChangeJobs();
+  registerLeaveAccrualJobs();
 }

@@ -45,7 +45,14 @@ export const NAVIGATION: NavGroup[] = [
     sections: [
       single('Bảng điều khiển', 'home', '/', 'dashboard'),
       single('Công việc', 'briefcase', '/tasks', 'tasks'),
-      single('Hộp duyệt', 'inbox', '/approvals', 'approvals'),
+      {
+        label: 'Hộp duyệt',
+        icon: 'inbox',
+        tabs: [
+          { label: 'Hộp duyệt', href: '/approvals', module: 'approvals' },
+          { label: 'Ủy quyền duyệt', href: '/approvals/delegations', module: 'approvals' },
+        ],
+      },
       single('Thông báo nội bộ', 'megaphone', '/announcements', 'announcements'),
       single('Báo cáo', 'documentChart', '/reports', 'reports'),
     ],
@@ -117,6 +124,7 @@ export const NAVIGATION: NavGroup[] = [
           { label: 'Lịch nghỉ', href: '/leave/calendar', module: 'leave' },
           { label: 'Quỹ phép', href: '/leave/balances', module: 'leave' },
           { label: 'Loại nghỉ phép', href: '/leave/types', module: 'leave', action: 'manage' },
+          { label: 'Chính sách phép năm', href: '/leave/policy', module: 'leave', action: 'manage' },
         ],
       },
     ],
@@ -131,6 +139,7 @@ export const NAVIGATION: NavGroup[] = [
           { label: 'Kỳ lương', href: '/payroll', module: 'payroll', action: 'manage' },
           { label: 'Phiếu lương của tôi', href: '/payroll/my-payslips', module: 'payroll' },
           { label: 'Thang bảng lương', href: '/payroll/salary-grades', module: 'payroll', action: 'manage' },
+          { label: 'Công thức lương', href: '/payroll/formulas', module: 'payroll', action: 'manage' },
           { label: 'Thưởng & hoa hồng', href: '/payroll/bonuses', module: 'payroll', action: 'manage' },
           { label: 'Loại phụ cấp', href: '/payroll/allowances', module: 'allowances' },
           { label: 'Phụ cấp nhân viên', href: '/payroll/allowances/employees', module: 'allowances' },

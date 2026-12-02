@@ -26,3 +26,4 @@ export * from './selfservice';
 export * from './social';
 // --- Dot 4 ---
 export * from './task';
+export * from './payroll-formula';
