@@ -80,28 +80,22 @@ export const NAVIGATION: NavGroup[] = [
         ],
       },
       {
-        label: 'Danh bạ',
-        icon: 'idCard',
+        label: 'Tổ chức & danh bạ',
+        icon: 'building',
         tabs: [
           { label: 'Danh bạ nhân viên', href: '/directory', module: 'directory' },
           { label: 'Sơ đồ tổ chức', href: '/directory/org-chart', module: 'directory' },
+          { label: 'Phòng ban', href: '/departments', module: 'departments' },
+          { label: 'Chức vụ', href: '/positions', module: 'positions' },
         ],
       },
       {
         label: 'Tiếp nhận & nghỉ việc',
         icon: 'userPlus',
         tabs: [
-          { label: 'Checklist công việc', href: '/onboarding', module: 'onboarding' },
+          { label: 'Danh sách công việc', href: '/onboarding', module: 'onboarding' },
           { label: 'Đánh giá thử việc', href: '/onboarding/probation', module: 'onboarding' },
-          { label: 'Mẫu checklist', href: '/onboarding/templates', module: 'onboarding', action: 'manage' },
-        ],
-      },
-      {
-        label: 'Cơ cấu tổ chức',
-        icon: 'building',
-        tabs: [
-          { label: 'Phòng ban', href: '/departments', module: 'departments' },
-          { label: 'Chức vụ', href: '/positions', module: 'positions' },
+          { label: 'Mẫu danh sách công việc', href: '/onboarding/templates', module: 'onboarding', action: 'manage' },
         ],
       },
     ],

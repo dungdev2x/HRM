@@ -192,34 +192,36 @@
    - Chromium / Safari: ::-webkit-scrollbar (an nut mui ten, ray trong suot)
    ====================================================================== */
 /* Chromium bo qua ::-webkit-scrollbar neu co scrollbar-width -> chi dung thuoc tinh chuan khi khong ho tro webkit (Firefox) */
+/* Ap dung cho MOI vung cuon (trang, bang, popup, sidebar): thanh cuon manh, chi hien khi re chuot vao */
 @supports not selector(::-webkit-scrollbar) {
-  .scrollbar-hover {
+  * {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
   }
-  .scrollbar-hover:hover,
-  .scrollbar-hover:focus-within {
+  *:hover,
+  *:focus-within {
     scrollbar-color: var(--color-slate-300) transparent;
   }
 }
-.scrollbar-hover::-webkit-scrollbar {
+*::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-.scrollbar-hover::-webkit-scrollbar-button {
+*::-webkit-scrollbar-button {
   display: none;
 }
-.scrollbar-hover::-webkit-scrollbar-track {
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
   background: transparent;
 }
-.scrollbar-hover::-webkit-scrollbar-thumb {
+*::-webkit-scrollbar-thumb {
   background-color: transparent;
   border-radius: 9999px;
 }
-.scrollbar-hover:hover::-webkit-scrollbar-thumb,
-.scrollbar-hover:focus-within::-webkit-scrollbar-thumb {
+*:hover::-webkit-scrollbar-thumb,
+*:focus-within::-webkit-scrollbar-thumb {
   background-color: var(--color-slate-300);
 }
-.scrollbar-hover::-webkit-scrollbar-thumb:hover {
+*::-webkit-scrollbar-thumb:hover {
   background-color: var(--color-slate-400);
 }
