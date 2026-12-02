@@ -38,9 +38,9 @@ export function PersonalKpis({ s }: { s: PersonalStats }) {
       />
       <Kpi
         icon="inbox"
-        label="Yêu cầu chờ duyệt"
+        label="Đơn của tôi chờ duyệt"
         value={s.pending_requests}
-        hint="phép, làm thêm giờ, giải trình, chi phí"
+        hint="phép, làm thêm, công tác, tạm ứng, thanh toán"
         tone={s.pending_requests ? 'warning' : 'default'}
         href="/leave"
       />

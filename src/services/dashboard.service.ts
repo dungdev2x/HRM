@@ -3,6 +3,7 @@ import { query, queryOne, queryScalar } from '@/lib/db';
 import { todayString } from '@/lib/format';
 import { getSubordinateIds } from '@/lib/scope';
 import type { SessionUser } from '@/types';
+import { countPendingForUser } from './approval-engine.service';
 
 /**
  * Du lieu bang dieu khien, chia thanh cac khoi theo quyen:
@@ -52,6 +53,8 @@ export interface PersonalStats {
   annual_leave_remaining: number | null;
   leave_balances: { leave_type_name: string; remaining: number; entitled: number }[];
   pending_requests: number;
+  /** So don dang cho chinh nguoi dung duyet (hop duyet) */
+  approvals_waiting: number;
   last_payslip: { id: number; period_name: string; net_salary: number } | null;
   overtime_hours_month: number;
   active_trainings: number;
@@ -67,7 +70,7 @@ export async function getPersonalStats(user: SessionUser): Promise<PersonalStats
   const monthStart = monthStartOf(today);
   const empId = user.employee_id ?? -1;
   const year = Number(today.slice(0, 4));
-  const [balances, pending, work, late, payslip, ot, trainings, goals, assets, holidays, announcements] = await Promise.all([
+  const [balances, pending, work, late, payslip, ot, trainings, goals, assets, holidays, announcements, approvalsWaiting] = await Promise.all([
     query<{ code: string; leave_type_name: string; remaining: number; entitled: number }>(
       `SELECT lt.code, lt.name AS leave_type_name,
          (lb.entitled_days + lb.carried_over_days + lb.adjustment_days - lb.used_days) AS remaining,
@@ -80,8 +83,11 @@ export async function getPersonalStats(user: SessionUser): Promise<PersonalStats
       `SELECT (SELECT COUNT(*) FROM leave_requests WHERE employee_id = ? AND status = 'pending')
             + (SELECT COUNT(*) FROM overtime_requests WHERE employee_id = ? AND status = 'pending')
             + (SELECT COUNT(*) FROM expense_claims WHERE employee_id = ? AND status = 'pending')
-            + (SELECT COUNT(*) FROM attendance_adjustments WHERE employee_id = ? AND status = 'pending')`,
-      [empId, empId, empId, empId],
+            + (SELECT COUNT(*) FROM attendance_adjustments WHERE employee_id = ? AND status = 'pending')
+            + (SELECT COUNT(*) FROM business_trips WHERE employee_id = ? AND status = 'pending')
+            + (SELECT COUNT(*) FROM salary_advances WHERE employee_id = ? AND status = 'pending')
+            + (SELECT COUNT(*) FROM resignation_requests WHERE employee_id = ? AND status = 'pending')`,
+      [empId, empId, empId, empId, empId, empId, empId],
     ),
     sum('SELECT COALESCE(SUM(work_day_value), 0) FROM attendance_records WHERE employee_id = ? AND work_date >= ?', [empId, monthStart]),
     queryOne<{ c: number; m: number }>(
@@ -114,6 +120,7 @@ export async function getPersonalStats(user: SessionUser): Promise<PersonalStats
        ORDER BY a.is_pinned DESC, a.published_at DESC LIMIT 5`,
       [empId],
     ),
+    countPendingForUser(user).catch(() => 0),
   ]);
   const annual = balances.find((b) => b.code === 'AL');
   return {
@@ -123,6 +130,7 @@ export async function getPersonalStats(user: SessionUser): Promise<PersonalStats
     annual_leave_remaining: annual ? Number(annual.remaining) : null,
     leave_balances: balances.map((b) => ({ leave_type_name: b.leave_type_name, remaining: Number(b.remaining), entitled: Number(b.entitled) })),
     pending_requests: pending,
+    approvals_waiting: approvalsWaiting,
     last_payslip: payslip,
     overtime_hours_month: ot,
     active_trainings: trainings,

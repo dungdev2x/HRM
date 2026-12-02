@@ -89,8 +89,13 @@ export function DashboardHero({
           </p>
           {personal && (
             <div className="mt-5 flex flex-wrap gap-2">
-              <Chip icon="inbox" href="/leave">
-                {personal.pending_requests} yêu cầu đang chờ duyệt
+              {personal.approvals_waiting > 0 && (
+                <Chip icon="inbox" href="/approvals">
+                  {personal.approvals_waiting} đơn chờ bạn duyệt
+                </Chip>
+              )}
+              <Chip icon="documentChart" href="/leave">
+                {personal.pending_requests} đơn của bạn đang chờ duyệt
               </Chip>
               <Chip icon="calendar" href="/leave/balances">
                 {personal.annual_leave_remaining !== null ? `${formatNumber(personal.annual_leave_remaining)} ngày phép còn lại` : 'Xem quỹ phép'}
