@@ -9,6 +9,7 @@ import type {
   PayslipItem,
   TaxBracket,
 } from '../types/payroll';
+import type { FormulaComponentLine } from '../types/payroll-formula';
 
 type ItemLine = Omit<PayslipItem, 'id' | 'payslip_id'>;
 
@@ -29,7 +30,16 @@ export function calculateProgressiveTax(taxableIncome: number, brackets: TaxBrac
   return round(tax);
 }
 
-export function calculatePayslip(input: PayrollCalculationInput, config: PayrollConfig): PayrollCalculationResult {
+/**
+ * Tinh phieu luong.
+ * @param formulaLines cac thanh phan luong tinh tu cong thuc tu cau hinh (da quy ra so tien).
+ *   Bo trong -> ket qua giong het cach tinh truoc khi co engine cong thuc.
+ */
+export function calculatePayslip(
+  input: PayrollCalculationInput,
+  config: PayrollConfig,
+  formulaLines: FormulaComponentLine[] = [],
+): PayrollCalculationResult {
   const items: ItemLine[] = [];
   let order = 0;
   const push = (item_type: ItemLine['item_type'], code: string, name: string, amount: number): void => {
@@ -91,12 +101,27 @@ export function calculatePayslip(input: PayrollCalculationInput, config: Payroll
       push('earning', `ADJ_E${i + 1}`, a.is_taxable ? a.name : `${a.name} (không chịu thuế)`, amount);
     });
 
+  // 4c. Thanh phan thu nhap theo cong thuc (engine cong thuc luong)
+  let formulaEarnings = 0;
+  let formulaNonTaxable = 0;
+  let formulaInsurable = 0;
+  for (const f of formulaLines) {
+    if (f.kind !== 'earning' || f.amount <= 0) continue;
+    const amount = round(f.amount);
+    formulaEarnings += amount;
+    if (!f.is_taxable) formulaNonTaxable += amount;
+    if (f.is_insurable) formulaInsurable += amount;
+    push('earning', `F_${f.code}`, f.is_taxable ? f.name : `${f.name} (không chịu thuế)`, amount);
+  }
+  otherEarnings += formulaEarnings;
+
   const gross = salaryByWorkdays + overtimePay + totalAllowances + bonus + otherEarnings;
 
   // 5. Bao hiem
   const siHiCap = config.base_salary_reference * config.insurance_cap_multiplier;
   const uiCap = config.regional_min_wage * config.insurance_cap_multiplier;
-  const insuranceSalary = Math.max(0, input.insurance_salary);
+  // Khoan thu nhap cong thuc danh dau "tinh dong BH" duoc cong vao luong dong BH (neu nhan vien co tham gia BH)
+  const insuranceSalary = Math.max(0, input.insurance_salary) + (input.insurance_salary > 0 ? formulaInsurable : 0);
   const siHiBase = Math.min(insuranceSalary, siHiCap);
   const uiBase = Math.min(insuranceSalary, uiCap);
 
@@ -118,7 +143,7 @@ export function calculatePayslip(input: PayrollCalculationInput, config: Payroll
 
   // 6. Thue TNCN theo phuong phap cua nhan vien
   const nonTaxableAllowances = totalAllowances - taxableAllowances;
-  const incomeSubjectToTax = Math.max(0, gross - nonTaxableAllowances - overtimeExempt - nonTaxableAdjustments);
+  const incomeSubjectToTax = Math.max(0, gross - nonTaxableAllowances - overtimeExempt - nonTaxableAdjustments - formulaNonTaxable);
   let personalDeduction = 0;
   let dependentDeduction = 0;
   let taxableIncome = 0;
@@ -158,6 +183,15 @@ export function calculatePayslip(input: PayrollCalculationInput, config: Payroll
       other += amount;
       push('deduction', `ADJ_D${i + 1}`, a.name, amount);
     });
+  // Thanh phan khau tru theo cong thuc
+  let formulaDeductions = 0;
+  for (const f of formulaLines) {
+    if (f.kind !== 'deduction' || f.amount <= 0) continue;
+    const amount = round(f.amount);
+    formulaDeductions += amount;
+    push('deduction', `F_${f.code}`, f.name, amount);
+  }
+  other += formulaDeductions;
 
   push('employer_contribution', 'ER_BHXH', 'BHXH doanh nghiệp đóng', erSocial);
   push('employer_contribution', 'ER_BHYT', 'BHYT doanh nghiệp đóng', erHealth);
@@ -189,6 +223,8 @@ export function calculatePayslip(input: PayrollCalculationInput, config: Payroll
     personal_income_tax: pit,
     other_earnings: otherEarnings,
     other_deductions: other,
+    formula_earnings: formulaEarnings,
+    formula_deductions: formulaDeductions,
     net_salary: round(net),
     employer_cost: round(employerCost),
     items,

@@ -70,6 +70,8 @@ export interface PayrollPeriod extends Timestamps {
   approved_at: DateTimeString | null;
   paid_at: DateTimeString | null;
   note: string | null;
+  /** Phien ban cong thuc luong gan voi ky (gan khi tinh luong lan dau) */
+  formula_version_id?: number | null;
 }
 
 export interface PayrollPeriodWithStats extends PayrollPeriod {
@@ -281,10 +283,14 @@ export interface PayrollCalculationResult {
   dependent_deduction: number;
   taxable_income: number;
   personal_income_tax: number;
-  /** Tong cong them thu cong */
+  /** Tong cong them thu cong (gom thu nhap theo cong thuc) */
   other_earnings: number;
-  /** Tong khau tru khac (gom dieu chinh khau tru) */
+  /** Tong khau tru khac (gom dieu chinh khau tru va khau tru theo cong thuc) */
   other_deductions: number;
+  /** Tong thu nhap tu thanh phan cong thuc (da gom trong other_earnings) */
+  formula_earnings?: number;
+  /** Tong khau tru tu thanh phan cong thuc (da gom trong other_deductions) */
+  formula_deductions?: number;
   net_salary: number;
   employer_cost: number;
   items: Omit<PayslipItem, 'id' | 'payslip_id'>[];

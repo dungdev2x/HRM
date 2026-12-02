@@ -4,6 +4,16 @@ import { generateMonthlyCode } from '@/lib/codes';
 import { execute, insertRow, paginate, query, queryOne, transaction, updateRow, WhereBuilder } from '@/lib/db';
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '@/lib/errors';
 import { notifyEmployee } from '@/lib/notify';
+import {
+  buildPayrollVariables,
+  compilePayrollComponents,
+  componentAmount,
+  evaluateFormulaSet,
+  toComponentLines,
+  type CompileResult,
+  type EvaluationResult,
+  type PayrollFormulaStats,
+} from '@/lib/formula';
 import { calculatePayslip } from '@/lib/payroll-calculator';
 import { eachDate, isoWeekday, monthRange, parseDate } from '@/lib/workdays';
 import type { EmploymentType, Paginated, PitMethod, SessionUser } from '@/types';
@@ -11,11 +21,14 @@ import type {
   AllowanceCalculationType,
   CalculationAdjustment,
   PayrollCalculationInput,
+  PayrollCalculationResult,
+  PayrollConfig,
   PayrollPeriod,
   PayrollPeriodWithStats,
   PayslipItem,
   PayslipWithEmployee,
 } from '@/types/payroll';
+import type { PayrollFormulaComponent } from '@/types/payroll-formula';
 import type { PayrollPeriodInput, PayrollPeriodUpdateInput } from '@/validations/payroll';
 import { lockMonth } from './attendance-lock.service';
 import { approvedBonusLines, markBonusesPaid } from './bonus.service';
@@ -215,225 +228,383 @@ export interface CalculationSummary {
   total_employer_cost: number;
 }
 
+/** Du lieu da nap de tinh luong cho 1 nhan vien trong ky */
+export interface EmployeePayrollContext {
+  employee: { id: number; full_name: string; department_id: number | null };
+  input: PayrollCalculationInput;
+  paid_leave_days: number;
+  unpaid_leave_days: number;
+  holiday_days: number;
+  bonus: number;
+  penalty: number;
+  advance: number;
+  /** So lieu bo sung cho bien cong thuc (chuyen can, tham nien) */
+  stats: PayrollFormulaStats;
+}
+
+/**
+ * Nap toan bo du lieu dau vao tinh luong cua ky (cham cong, nghi phep, OT, phu cap, thuong, tam ung...).
+ * Dung chung cho tinh luong ca ky va chay thu cong thuc cho 1 nhan vien (employeeId).
+ */
+export async function loadPayrollContexts(
+  period: PayrollPeriod,
+  conn: PoolConnection,
+  employeeId?: number,
+): Promise<{ config: PayrollConfig; contexts: EmployeePayrollContext[] }> {
+  const { id, start_date: start, end_date: end } = period;
+  const config = await getPayrollConfig(conn);
+  const weekdays = await getWorkWeekdays(conn);
+  const allHolidays = await loadHolidays(start, end, conn);
+  const paidHolidays = await loadHolidays(start, end, conn, true);
+  const periodDays = eachDate(start, end);
+  const isWorkWeekday = (d: string): boolean => weekdays.includes(isoWeekday(parseDate(d)));
+  const workingDays = new Set(periodDays.filter((d) => isWorkWeekday(d) && !allHolidays.has(d)));
+
+  const employees = await query<PayrollEmployeeRow>(
+    `SELECT id, full_name, department_id, base_salary, insurance_salary, employment_type, pit_method, is_union_member,
+            hire_date, termination_date
+     FROM employees
+     WHERE deleted_at IS NULL AND hire_date <= ? AND (termination_date IS NULL OR termination_date >= ?) ${employeeId ? 'AND id = ?' : ''}
+     ORDER BY employee_code`,
+    employeeId ? [end, start, employeeId] : [end, start],
+    conn,
+  );
+
+  const attendance = new Map<number, number>(
+    (
+      await query<{ employee_id: number; days: number }>(
+        `SELECT employee_id, COALESCE(SUM(work_day_value), 0) AS days FROM attendance_records
+         WHERE work_date BETWEEN ? AND ? GROUP BY employee_id`,
+        [start, end],
+        conn,
+      )
+    ).map((r) => [r.employee_id, Number(r.days)]),
+  );
+
+  // Chuyen can: so lan / so phut di muon, ve som (bien cong thuc SO_LAN_DI_MUON, PHUT_DI_MUON...)
+  const punctuality = new Map<number, { late_count: number; late_minutes: number; early_count: number; early_minutes: number }>(
+    (
+      await query<{ employee_id: number; late_count: number; late_minutes: number; early_count: number; early_minutes: number }>(
+        `SELECT employee_id,
+           SUM(CASE WHEN late_minutes > 0 THEN 1 ELSE 0 END) AS late_count, COALESCE(SUM(late_minutes), 0) AS late_minutes,
+           SUM(CASE WHEN early_leave_minutes > 0 THEN 1 ELSE 0 END) AS early_count, COALESCE(SUM(early_leave_minutes), 0) AS early_minutes
+         FROM attendance_records WHERE work_date BETWEEN ? AND ? GROUP BY employee_id`,
+        [start, end],
+        conn,
+      )
+    ).map((r) => [
+      r.employee_id,
+      {
+        late_count: Number(r.late_count),
+        late_minutes: Number(r.late_minutes),
+        early_count: Number(r.early_count),
+        early_minutes: Number(r.early_minutes),
+      },
+    ]),
+  );
+
+  const leaves = groupBy(
+    await query<LeaveRow>(
+      `SELECT lr.employee_id, lr.start_date, lr.end_date, lr.start_session, lr.end_session, lt.is_paid
+       FROM leave_requests lr JOIN leave_types lt ON lt.id = lr.leave_type_id
+       WHERE lr.status = 'approved' AND lr.start_date <= ? AND lr.end_date >= ?`,
+      [end, start],
+      conn,
+    ),
+  );
+
+  // OT da quy doi thanh nghi bu (module nghi bu - neu co cot compensate_with_leave) khong tra tien
+  const otCompExclusion = (await columnExists('overtime_requests', 'compensate_with_leave', conn)) ? 'AND compensate_with_leave = 0' : '';
+  const overtime = groupBy(
+    await query<{ employee_id: number; hours: number; rate_multiplier: number }>(
+      `SELECT employee_id, hours, rate_multiplier FROM overtime_requests
+       WHERE status = 'approved' AND work_date BETWEEN ? AND ? ${otCompExclusion}`,
+      [start, end],
+      conn,
+    ),
+  );
+  // Don cong tac da duyet: tinh la ngay cong vao nhung ngay lam viec KHONG co ban ghi cham cong
+  // (module cong tac khong ghi attendance_records; neu nhan vien van cham cong thi khong tinh trung).
+  const hasTrips = await columnExists('business_trips', 'id', conn);
+  const trips = groupBy(
+    hasTrips
+      ? await query<LeaveRow>(
+          `SELECT employee_id, start_date, end_date, start_session, end_session, 1 AS is_paid FROM business_trips
+           WHERE status IN ('approved','completed') AND start_date <= ? AND end_date >= ?`,
+          [end, start],
+          conn,
+        )
+      : [],
+  );
+  const attendedDates = new Set(
+    (
+      await query<{ employee_id: number; work_date: string }>(
+        'SELECT employee_id, work_date FROM attendance_records WHERE work_date BETWEEN ? AND ? AND work_day_value > 0',
+        [start, end],
+        conn,
+      )
+    ).map((r) => `${r.employee_id}|${String(r.work_date).slice(0, 10)}`),
+  );
+
+  const allowances = groupBy(
+    await query<AllowanceRow>(
+      `SELECT ea.employee_id, t.code, t.name, ea.amount, t.is_taxable, t.is_insurable, t.tax_exempt_limit, t.calculation_type
+       FROM employee_allowances ea JOIN allowance_types t ON t.id = ea.allowance_type_id
+       WHERE t.is_active = 1 AND ea.effective_from <= ? AND (ea.effective_to IS NULL OR ea.effective_to >= ?)`,
+      [end, start],
+      conn,
+    ),
+  );
+
+  const rewards = new Map<number, { bonus: number; penalty: number }>();
+  for (const r of await query<{ employee_id: number; record_type: 'reward' | 'discipline'; total: number }>(
+    `SELECT employee_id, record_type, SUM(amount) AS total FROM rewards_disciplines
+     WHERE include_in_payroll = 1 AND decision_date BETWEEN ? AND ? AND (payroll_period_id IS NULL OR payroll_period_id = ?)
+     GROUP BY employee_id, record_type`,
+    [start, end, id],
+    conn,
+  )) {
+    const cur = rewards.get(r.employee_id) ?? { bonus: 0, penalty: 0 };
+    if (r.record_type === 'reward') cur.bonus += Number(r.total);
+    else cur.penalty += Number(r.total);
+    rewards.set(r.employee_id, cur);
+  }
+
+  // Tam ung chua khau tru (hoac dang gan voi chinh ky nay - de chay thu khong bi thieu)
+  const advances = new Map<number, number>(
+    (
+      await query<{ employee_id: number; total: number }>(
+        `SELECT employee_id, SUM(amount) AS total FROM salary_advances
+         WHERE status = 'approved' AND (deducted_period_id IS NULL OR deducted_period_id = ?) AND request_date <= ?
+         GROUP BY employee_id`,
+        [id, end],
+        conn,
+      )
+    ).map((r) => [r.employee_id, Number(r.total)]),
+  );
+
+  const dependents = new Map<number, number>(
+    (
+      await query<{ employee_id: number; total: number }>(
+        `SELECT employee_id, COUNT(*) AS total FROM employee_dependents
+         WHERE is_tax_dependent = 1 AND (deduction_from IS NULL OR deduction_from <= ?) AND (deduction_to IS NULL OR deduction_to >= ?)
+         GROUP BY employee_id`,
+        [end, start],
+        conn,
+      )
+    ).map((r) => [r.employee_id, Number(r.total)]),
+  );
+
+  const contracts = new Map<number, { salary_rate: number; insurance_salary: number | null }>();
+  for (const c of await query<{ employee_id: number; salary_rate: number; insurance_salary: number | null }>(
+    `SELECT c.employee_id, c.salary_rate, c.insurance_salary FROM contracts c
+     WHERE c.status = 'active' AND c.start_date <= ? AND (c.end_date IS NULL OR c.end_date >= ?)
+     ORDER BY c.start_date ASC`,
+    [end, start],
+    conn,
+  )) {
+    contracts.set(c.employee_id, { salary_rate: Number(c.salary_rate), insurance_salary: c.insurance_salary });
+  }
+
+  // Dieu chinh thu cong (giu nguyen khi tinh lai)
+  const adjustments = groupBy(
+    await query<CalculationAdjustment & { employee_id: number }>(
+      `SELECT employee_id, adjustment_type, name, amount, is_taxable FROM payroll_adjustments
+       WHERE payroll_period_id = ? ORDER BY id`,
+      [id],
+      conn,
+    ),
+  );
+  // Thuong da duyet gan voi ky nay (thang 13, KPI, hoa hong...) -> cong them vao phieu luong
+  const bonusLines = await approvedBonusLines(id, conn);
+
+  const contexts = employees.map((emp): EmployeePayrollContext => {
+    // Khoang thoi gian lam viec cua nhan vien trong ky
+    const empStart = maxDate(start, emp.hire_date.slice(0, 10));
+    const empEnd = emp.termination_date ? minDate(end, emp.termination_date.slice(0, 10)) : end;
+    const empWorkingDays = new Set([...workingDays].filter((d) => d >= empStart && d <= empEnd));
+    const tripDayPool = new Set([...empWorkingDays].filter((d) => !attendedDates.has(`${emp.id}|${d}`)));
+    const tripDays = (trips.get(emp.id) ?? []).reduce((sum, tr) => sum + leaveDaysInRange(tr, empStart, empEnd, tripDayPool), 0);
+    const holidayDays = periodDays.filter((d) => d >= empStart && d <= empEnd && isWorkWeekday(d) && paidHolidays.has(d)).length;
+
+    let paidLeave = 0;
+    let unpaidLeave = 0;
+    for (const lv of leaves.get(emp.id) ?? []) {
+      const days = leaveDaysInRange(lv, empStart, empEnd, empWorkingDays);
+      if (lv.is_paid) paidLeave += days;
+      else unpaidLeave += days;
+    }
+
+    const empAllowances = allowances.get(emp.id) ?? [];
+    const contract = contracts.get(emp.id);
+    const noInsurance = emp.employment_type === 'intern' || emp.employment_type === 'contractor';
+    const insurableAllowances = empAllowances.filter((a) => a.is_insurable).reduce((s, a) => s + Number(a.amount), 0);
+    const insuranceSalary = noInsurance
+      ? 0
+      : Number(emp.insurance_salary ?? contract?.insurance_salary ?? Number(emp.base_salary) + insurableAllowances);
+    const rw = rewards.get(emp.id) ?? { bonus: 0, penalty: 0 };
+    const advance = advances.get(emp.id) ?? 0;
+
+    const input: PayrollCalculationInput = {
+      base_salary: Number(emp.base_salary),
+      insurance_salary: insuranceSalary,
+      salary_rate: contract?.salary_rate ?? 100,
+      standard_work_days: Number(period.standard_work_days),
+      actual_work_days: (attendance.get(emp.id) ?? 0) + tripDays,
+      paid_leave_days: paidLeave,
+      unpaid_leave_days: unpaidLeave,
+      holiday_days: holidayDays,
+      overtime: (overtime.get(emp.id) ?? []).map((o) => ({ hours: Number(o.hours), multiplier: Number(o.rate_multiplier) })),
+      allowances: empAllowances.map((a) => ({
+        code: a.code,
+        name: a.name,
+        amount: Number(a.amount),
+        is_taxable: a.is_taxable,
+        tax_exempt_limit: Number(a.tax_exempt_limit),
+        calculation_type: a.calculation_type,
+      })),
+      bonus: rw.bonus,
+      penalty: rw.penalty,
+      advance,
+      other_deductions: 0,
+      adjustments: [
+        ...(adjustments.get(emp.id) ?? []).map((a) => ({
+          adjustment_type: a.adjustment_type,
+          name: a.name,
+          amount: Number(a.amount),
+          is_taxable: Boolean(a.is_taxable),
+        })),
+        ...(bonusLines.get(emp.id) ?? []),
+      ],
+      dependents_count: dependents.get(emp.id) ?? 0,
+      is_union_member: emp.is_union_member,
+      pit_method: emp.pit_method,
+    };
+    const punct = punctuality.get(emp.id) ?? { late_count: 0, late_minutes: 0, early_count: 0, early_minutes: 0 };
+    return {
+      employee: { id: emp.id, full_name: emp.full_name, department_id: emp.department_id },
+      input,
+      paid_leave_days: paidLeave,
+      unpaid_leave_days: unpaidLeave,
+      holiday_days: holidayDays,
+      bonus: rw.bonus,
+      penalty: rw.penalty,
+      advance,
+      stats: { ...punct, hire_date: emp.hire_date.slice(0, 10), period_end: end },
+    };
+  });
+
+  return { config, contexts };
+}
+
+/** Bo cong thuc da bien dich, san sang ap cho tung nhan vien */
+export interface ActiveFormulaSet {
+  version: { id: number; name: string };
+  components: PayrollFormulaComponent[];
+  compiled: CompileResult;
+}
+
+/**
+ * Xac dinh phien ban cong thuc cho ky luong:
+ * - ky da gan phien ban -> dung dung phien ban do (co dinh)
+ * - chua gan -> phien ban moi nhat co effective_from <= ngay cuoi ky
+ */
+export async function resolveFormulaVersion(
+  period: Pick<PayrollPeriod, 'end_date' | 'formula_version_id'>,
+  conn?: PoolConnection,
+): Promise<{ id: number; name: string } | null> {
+  if (period.formula_version_id) {
+    const pinned = await queryOne<{ id: number; name: string }>(
+      'SELECT id, name FROM payroll_formula_versions WHERE id = ?',
+      [period.formula_version_id],
+      conn,
+    );
+    if (pinned) return pinned;
+  }
+  return queryOne<{ id: number; name: string }>(
+    'SELECT id, name FROM payroll_formula_versions WHERE effective_from <= ? ORDER BY effective_from DESC, id DESC LIMIT 1',
+    [period.end_date],
+    conn,
+  );
+}
+
+/** Nap va bien dich cac thanh phan dang bat cua phien ban; nem loi neu bo cong thuc chua hop le */
+export async function loadActiveFormulaSet(version: { id: number; name: string }, conn?: PoolConnection): Promise<ActiveFormulaSet | null> {
+  const components = await query<PayrollFormulaComponent>(
+    'SELECT * FROM payroll_formula_components WHERE version_id = ? AND is_active = 1 ORDER BY sort_order, id',
+    [version.id],
+    conn,
+  );
+  if (components.length === 0) return null;
+  const compiled = compilePayrollComponents(components);
+  if (!compiled.ok) {
+    const issue = compiled.components.find((c) => c.error);
+    const detail = issue ? ` ở thành phần ${issue.code}: ${issue.error!.message}` : compiled.setErrors[0] ? `: ${compiled.setErrors[0]}` : '';
+    throw new AppError(
+      `Bộ công thức "${version.name}" đang có lỗi${detail}. Vui lòng sửa tại mục Công thức lương trước khi tính lương.`,
+      422,
+    );
+  }
+  return { version, components, compiled };
+}
+
+export interface FormulaApplication {
+  /** Ket qua tinh luong co ban (chua co thanh phan cong thuc) */
+  base: PayrollCalculationResult;
+  /** Ket qua cuoi cung */
+  result: PayrollCalculationResult;
+  variables: Record<string, number>;
+  evaluation: EvaluationResult | null;
+}
+
+/**
+ * Tinh phieu luong co ap thanh phan cong thuc:
+ *   1. tinh luong co ban (nhu truoc day) -> lay cac bien LUONG_THEO_CONG, PHU_CAP, TONG_THU_NHAP...
+ *   2. tinh cac thanh phan theo thu tu topo
+ *   3. tinh lai phieu luong voi cac thanh phan (thue, BH, thuc linh cap nhat theo co chiu thue / dong BH)
+ * Khong co bo cong thuc -> ket qua giong het cach tinh cu.
+ */
+export function applyFormulaSet(ctx: EmployeePayrollContext, config: PayrollConfig, set: ActiveFormulaSet | null): FormulaApplication {
+  const base = calculatePayslip(ctx.input, config);
+  const variables = buildPayrollVariables(ctx.input, base, config, ctx.stats);
+  if (!set) return { base, result: base, variables, evaluation: null };
+  const evaluation = evaluateFormulaSet(set.compiled, variables);
+  const lines = toComponentLines(set.components, evaluation);
+  return { base, result: calculatePayslip(ctx.input, config, lines), variables, evaluation };
+}
+
 /** Tinh (lai) luong cho toan bo nhan vien trong ky */
 export async function calculatePeriod(id: number): Promise<CalculationSummary> {
   const period = await getPeriod(id);
   assertEditable(period);
-  const { start_date: start, end_date: end } = period;
+  const { end_date: end } = period;
 
   return transaction(async (conn) => {
-    const config = await getPayrollConfig(conn);
-    const weekdays = await getWorkWeekdays(conn);
-    const allHolidays = await loadHolidays(start, end, conn);
-    const paidHolidays = await loadHolidays(start, end, conn, true);
-    const periodDays = eachDate(start, end);
-    const isWorkWeekday = (d: string): boolean => weekdays.includes(isoWeekday(parseDate(d)));
-    const workingDays = new Set(periodDays.filter((d) => isWorkWeekday(d) && !allHolidays.has(d)));
-
     // Xoa du lieu tinh truoc do
     await execute('DELETE FROM payslips WHERE payroll_period_id = ?', [id], conn);
     await execute("UPDATE salary_advances SET deducted_period_id = NULL WHERE deducted_period_id = ? AND status = 'approved'", [id], conn);
 
-    const employees = await query<PayrollEmployeeRow>(
-      `SELECT id, full_name, department_id, base_salary, insurance_salary, employment_type, pit_method, is_union_member,
-              hire_date, termination_date
-       FROM employees
-       WHERE deleted_at IS NULL AND hire_date <= ? AND (termination_date IS NULL OR termination_date >= ?)
-       ORDER BY employee_code`,
-      [end, start],
-      conn,
-    );
+    const { config, contexts } = await loadPayrollContexts(period, conn);
 
-    const attendance = new Map<number, number>(
-      (
-        await query<{ employee_id: number; days: number }>(
-          `SELECT employee_id, COALESCE(SUM(work_day_value), 0) AS days FROM attendance_records
-           WHERE work_date BETWEEN ? AND ? GROUP BY employee_id`,
-          [start, end],
-          conn,
-        )
-      ).map((r) => [r.employee_id, Number(r.days)]),
-    );
-
-    const leaves = groupBy(
-      await query<LeaveRow>(
-        `SELECT lr.employee_id, lr.start_date, lr.end_date, lr.start_session, lr.end_session, lt.is_paid
-         FROM leave_requests lr JOIN leave_types lt ON lt.id = lr.leave_type_id
-         WHERE lr.status = 'approved' AND lr.start_date <= ? AND lr.end_date >= ?`,
-        [end, start],
-        conn,
-      ),
-    );
-
-    // OT da quy doi thanh nghi bu (module nghi bu - neu co cot compensate_with_leave) khong tra tien
-    const otCompExclusion = (await columnExists('overtime_requests', 'compensate_with_leave', conn)) ? 'AND compensate_with_leave = 0' : '';
-    const overtime = groupBy(
-      await query<{ employee_id: number; hours: number; rate_multiplier: number }>(
-        `SELECT employee_id, hours, rate_multiplier FROM overtime_requests
-         WHERE status = 'approved' AND work_date BETWEEN ? AND ? ${otCompExclusion}`,
-        [start, end],
-        conn,
-      ),
-    );
-    // Don cong tac da duyet: tinh la ngay cong vao nhung ngay lam viec KHONG co ban ghi cham cong
-    // (module cong tac khong ghi attendance_records; neu nhan vien van cham cong thi khong tinh trung).
-    const hasTrips = await columnExists('business_trips', 'id', conn);
-    const trips = groupBy(
-      hasTrips
-        ? await query<LeaveRow>(
-            `SELECT employee_id, start_date, end_date, start_session, end_session, 1 AS is_paid FROM business_trips
-             WHERE status IN ('approved','completed') AND start_date <= ? AND end_date >= ?`,
-            [end, start],
-            conn,
-          )
-        : [],
-    );
-    const attendedDates = new Set(
-      (
-        await query<{ employee_id: number; work_date: string }>(
-          'SELECT employee_id, work_date FROM attendance_records WHERE work_date BETWEEN ? AND ? AND work_day_value > 0',
-          [start, end],
-          conn,
-        )
-      ).map((r) => `${r.employee_id}|${String(r.work_date).slice(0, 10)}`),
-    );
-
-    const allowances = groupBy(
-      await query<AllowanceRow>(
-        `SELECT ea.employee_id, t.code, t.name, ea.amount, t.is_taxable, t.is_insurable, t.tax_exempt_limit, t.calculation_type
-         FROM employee_allowances ea JOIN allowance_types t ON t.id = ea.allowance_type_id
-         WHERE t.is_active = 1 AND ea.effective_from <= ? AND (ea.effective_to IS NULL OR ea.effective_to >= ?)`,
-        [end, start],
-        conn,
-      ),
-    );
-
-    const rewards = new Map<number, { bonus: number; penalty: number }>();
-    for (const r of await query<{ employee_id: number; record_type: 'reward' | 'discipline'; total: number }>(
-      `SELECT employee_id, record_type, SUM(amount) AS total FROM rewards_disciplines
-       WHERE include_in_payroll = 1 AND decision_date BETWEEN ? AND ? AND (payroll_period_id IS NULL OR payroll_period_id = ?)
-       GROUP BY employee_id, record_type`,
-      [start, end, id],
-      conn,
-    )) {
-      const cur = rewards.get(r.employee_id) ?? { bonus: 0, penalty: 0 };
-      if (r.record_type === 'reward') cur.bonus += Number(r.total);
-      else cur.penalty += Number(r.total);
-      rewards.set(r.employee_id, cur);
+    // Phien ban cong thuc: gan co dinh vao ky o lan tinh dau tien
+    const version = await resolveFormulaVersion(period, conn);
+    if (version && period.formula_version_id !== version.id) {
+      await execute('UPDATE payroll_periods SET formula_version_id = ? WHERE id = ?', [version.id, id], conn);
     }
-
-    const advances = new Map<number, number>(
-      (
-        await query<{ employee_id: number; total: number }>(
-          `SELECT employee_id, SUM(amount) AS total FROM salary_advances
-           WHERE status = 'approved' AND deducted_period_id IS NULL AND request_date <= ?
-           GROUP BY employee_id`,
-          [end],
-          conn,
-        )
-      ).map((r) => [r.employee_id, Number(r.total)]),
-    );
-
-    const dependents = new Map<number, number>(
-      (
-        await query<{ employee_id: number; total: number }>(
-          `SELECT employee_id, COUNT(*) AS total FROM employee_dependents
-           WHERE is_tax_dependent = 1 AND (deduction_from IS NULL OR deduction_from <= ?) AND (deduction_to IS NULL OR deduction_to >= ?)
-           GROUP BY employee_id`,
-          [end, start],
-          conn,
-        )
-      ).map((r) => [r.employee_id, Number(r.total)]),
-    );
-
-    const contracts = new Map<number, { salary_rate: number; insurance_salary: number | null }>();
-    for (const c of await query<{ employee_id: number; salary_rate: number; insurance_salary: number | null }>(
-      `SELECT c.employee_id, c.salary_rate, c.insurance_salary FROM contracts c
-       WHERE c.status = 'active' AND c.start_date <= ? AND (c.end_date IS NULL OR c.end_date >= ?)
-       ORDER BY c.start_date ASC`,
-      [end, start],
-      conn,
-    )) {
-      contracts.set(c.employee_id, { salary_rate: Number(c.salary_rate), insurance_salary: c.insurance_salary });
-    }
-
-    // Dieu chinh thu cong (giu nguyen khi tinh lai)
-    const adjustments = groupBy(
-      await query<CalculationAdjustment & { employee_id: number }>(
-        `SELECT employee_id, adjustment_type, name, amount, is_taxable FROM payroll_adjustments
-         WHERE payroll_period_id = ? ORDER BY id`,
-        [id],
-        conn,
-      ),
-    );
-    // Thuong da duyet gan voi ky nay (thang 13, KPI, hoa hong...) -> cong them vao phieu luong
-    const bonusLines = await approvedBonusLines(id, conn);
+    const formulaSet = version ? await loadActiveFormulaSet(version, conn) : null;
 
     const summary: CalculationSummary = { payslip_count: 0, total_gross: 0, total_net: 0, total_employer_cost: 0 };
 
-    for (const emp of employees) {
-      // Khoang thoi gian lam viec cua nhan vien trong ky
-      const empStart = maxDate(start, emp.hire_date.slice(0, 10));
-      const empEnd = emp.termination_date ? minDate(end, emp.termination_date.slice(0, 10)) : end;
-      const empWorkingDays = new Set([...workingDays].filter((d) => d >= empStart && d <= empEnd));
-      const tripDayPool = new Set([...empWorkingDays].filter((d) => !attendedDates.has(`${emp.id}|${d}`)));
-      const tripDays = (trips.get(emp.id) ?? []).reduce((sum, tr) => sum + leaveDaysInRange(tr, empStart, empEnd, tripDayPool), 0);
-      const holidayDays = periodDays.filter((d) => d >= empStart && d <= empEnd && isWorkWeekday(d) && paidHolidays.has(d)).length;
-
-      let paidLeave = 0;
-      let unpaidLeave = 0;
-      for (const lv of leaves.get(emp.id) ?? []) {
-        const days = leaveDaysInRange(lv, empStart, empEnd, empWorkingDays);
-        if (lv.is_paid) paidLeave += days;
-        else unpaidLeave += days;
+    for (const ctx of contexts) {
+      const { employee: emp, input, advance } = ctx;
+      const { result, evaluation } = applyFormulaSet(ctx, config, formulaSet);
+      const failed = evaluation?.steps.find((s) => s.error);
+      if (failed) {
+        throw new AppError(
+          `Không tính được thành phần "${failed.code}" cho nhân viên ${emp.full_name}: ${failed.error!.message}. Hãy dùng chức năng Chạy thử ở mục Công thức lương để kiểm tra.`,
+          422,
+        );
       }
-
-      const empAllowances = allowances.get(emp.id) ?? [];
-      const contract = contracts.get(emp.id);
-      const noInsurance = emp.employment_type === 'intern' || emp.employment_type === 'contractor';
-      const insurableAllowances = empAllowances.filter((a) => a.is_insurable).reduce((s, a) => s + Number(a.amount), 0);
-      const insuranceSalary = noInsurance
-        ? 0
-        : Number(emp.insurance_salary ?? contract?.insurance_salary ?? Number(emp.base_salary) + insurableAllowances);
-      const rw = rewards.get(emp.id) ?? { bonus: 0, penalty: 0 };
-      const advance = advances.get(emp.id) ?? 0;
-
-      const input: PayrollCalculationInput = {
-        base_salary: Number(emp.base_salary),
-        insurance_salary: insuranceSalary,
-        salary_rate: contract?.salary_rate ?? 100,
-        standard_work_days: Number(period.standard_work_days),
-        actual_work_days: (attendance.get(emp.id) ?? 0) + tripDays,
-        paid_leave_days: paidLeave,
-        unpaid_leave_days: unpaidLeave,
-        holiday_days: holidayDays,
-        overtime: (overtime.get(emp.id) ?? []).map((o) => ({ hours: Number(o.hours), multiplier: Number(o.rate_multiplier) })),
-        allowances: empAllowances.map((a) => ({
-          code: a.code,
-          name: a.name,
-          amount: Number(a.amount),
-          is_taxable: a.is_taxable,
-          tax_exempt_limit: Number(a.tax_exempt_limit),
-          calculation_type: a.calculation_type,
-        })),
-        bonus: rw.bonus,
-        penalty: rw.penalty,
-        advance,
-        other_deductions: 0,
-        adjustments: [
-          ...(adjustments.get(emp.id) ?? []).map((a) => ({
-            adjustment_type: a.adjustment_type,
-            name: a.name,
-            amount: Number(a.amount),
-            is_taxable: Boolean(a.is_taxable),
-          })),
-          ...(bonusLines.get(emp.id) ?? []),
-        ],
-        dependents_count: dependents.get(emp.id) ?? 0,
-        is_union_member: emp.is_union_member,
-        pit_method: emp.pit_method,
-      };
-      const result = calculatePayslip(input, config);
 
       const payslipId = await insertRow(
         'payslips',
@@ -446,16 +617,16 @@ export async function calculatePeriod(id: number): Promise<CalculationSummary> {
           salary_rate: input.salary_rate,
           standard_work_days: input.standard_work_days,
           actual_work_days: input.actual_work_days,
-          paid_leave_days: paidLeave,
-          unpaid_leave_days: unpaidLeave,
-          holiday_days: holidayDays,
+          paid_leave_days: ctx.paid_leave_days,
+          unpaid_leave_days: ctx.unpaid_leave_days,
+          holiday_days: ctx.holiday_days,
           overtime_hours: input.overtime.reduce((s, o) => s + o.hours, 0),
           salary_by_workdays: result.salary_by_workdays,
           overtime_pay: result.overtime_pay,
           overtime_tax_exempt: result.overtime_tax_exempt,
           total_allowances: result.total_allowances,
           taxable_allowances: result.taxable_allowances,
-          bonus: rw.bonus,
+          bonus: ctx.bonus,
           other_earnings: result.other_earnings,
           gross_income: result.gross_income,
           social_insurance: result.social_insurance,
@@ -472,10 +643,11 @@ export async function calculatePeriod(id: number): Promise<CalculationSummary> {
           dependent_deduction: result.dependent_deduction,
           taxable_income: result.taxable_income,
           personal_income_tax: result.personal_income_tax,
-          penalty_deduction: rw.penalty,
+          penalty_deduction: ctx.penalty,
           advance_deduction: advance,
           other_deductions: result.other_deductions,
           net_salary: result.net_salary,
+          formula_version_id: formulaSet ? formulaSet.version.id : null,
           status: 'draft',
         },
         conn,
@@ -486,6 +658,22 @@ export async function calculatePeriod(id: number): Promise<CalculationSummary> {
         await execute(
           `INSERT INTO payslip_items (payslip_id, item_type, code, name, amount, sort_order) VALUES ${placeholders}`,
           result.items.flatMap((it) => [payslipId, it.item_type, it.code, it.name, it.amount, it.sort_order]),
+          conn,
+        );
+      }
+
+      // Anh chup gia tri tung thanh phan cong thuc (ke ca info va gia tri 0) de doi chieu ve sau
+      if (formulaSet && evaluation && evaluation.steps.length) {
+        const byCode = new Map(formulaSet.components.map((c) => [c.code, c]));
+        const rows = evaluation.steps.map((s, i) => {
+          const c = byCode.get(s.code)!;
+          const value = s.value ?? 0;
+          return [payslipId, c.code, c.name, c.kind, c.formula, value, componentAmount(c.kind, value), i];
+        });
+        await execute(
+          `INSERT INTO payslip_component_values (payslip_id, component_code, component_name, kind, formula, value, amount, sort_order)
+           VALUES ${rows.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+          rows.flat(),
           conn,
         );
       }

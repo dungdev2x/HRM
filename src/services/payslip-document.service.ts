@@ -67,6 +67,11 @@ export async function buildPayslipPdf(payslipId: number): Promise<{ buffer: Buff
   const company = await getSettings('company');
   const byType = (t: PayslipItemType): PayslipItem[] => items.filter((i) => i.item_type === t);
   const deductions = byType('deduction');
+  // Thanh phan cong thuc loai "chi hien thi" (thu nhap / khau tru cong thuc da nam trong cac dong o tren)
+  const formulaInfo = await query<{ component_name: string; amount: number }>(
+    "SELECT component_name, amount FROM payslip_component_values WHERE payslip_id = ? AND kind = 'info' ORDER BY sort_order",
+    [payslipId],
+  );
   const deductionTotal = deductions.reduce((s, i) => s + Number(i.amount), 0);
 
   const info: [string, string][] = [
@@ -153,6 +158,21 @@ export async function buildPayslipPdf(payslipId: number): Promise<{ buffer: Buff
       ],
       margin: [0, 12, 0, 0],
     },
+    ...(formulaInfo.length
+      ? [
+          {
+            table: {
+              widths: ['*', 'auto'],
+              body: [
+                [{ text: 'Thông tin tham khảo (theo công thức)', style: 'th', colSpan: 2 }, {}],
+                ...formulaInfo.map((f): TableCell[] => [{ text: f.component_name }, { text: df.format(Number(f.amount)), alignment: 'right' }]),
+              ],
+            },
+            layout: lineLayout,
+            margin: [0, 12, 0, 0] as [number, number, number, number],
+          } as Content,
+        ]
+      : []),
     {
       table: {
         widths: ['*', 'auto'],
